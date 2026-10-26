@@ -16,14 +16,28 @@ const QUICK_ACTIONS = [
   'Talk to human support',
 ];
 
-function SupportLogo({ size = 36 }: { size?: number }) {
+function HeadsetIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth={2}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 13v-1a8 8 0 0116 0v1" />
+      <rect x="2.5" y="13" width="4" height="6" rx="1.5" />
+      <rect x="17.5" y="13" width="4" height="6" rx="1.5" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 19v.5a3 3 0 01-3 3H14" />
+    </svg>
+  );
+}
+
+function SupportLogo({ size = 36, human = false }: { size?: number; human?: boolean }) {
   return (
     <div
       style={{ width: size, height: size }}
-      className="rounded-full bg-blue flex items-center justify-center shrink-0 overflow-hidden"
+      className={`rounded-full flex items-center justify-center shrink-0 overflow-hidden ${human ? 'bg-green-500' : 'bg-blue'}`}
     >
-      {/* Swap for <img src="/creet-logo.png" alt="" className="h-full w-full object-cover" /> once a logo asset is uploaded */}
-      <span className="font-display font-bold text-black" style={{ fontSize: size * 0.45 }}>C</span>
+      {human ? (
+        <HeadsetIcon size={size * 0.5} />
+      ) : (
+        <span className="font-display font-bold text-black" style={{ fontSize: size * 0.45 }}>C</span>
+      )}
     </div>
   );
 }
@@ -62,8 +76,15 @@ function formatDayLabel(iso: string): string {
 function MessageBubble({ msg, mine }: { msg: SupportMessage; mine: boolean }) {
   if (msg.sender_type === 'system') {
     return (
-      <div className="text-center my-3 animate-fade-in-up">
-        <span className="text-[11px] text-muted bg-mist px-3 py-1.5 rounded-full">{msg.content}</span>
+      <div className="flex flex-col items-center my-5 animate-fade-in-up">
+        <div className="h-9 w-9 rounded-full bg-green-500/15 text-green-400 flex items-center justify-center mb-2">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </div>
+        <span className="text-xs font-medium text-fg/80 bg-mist px-4 py-2 rounded-full max-w-[85%] text-center leading-relaxed">
+          {msg.content}
+        </span>
       </div>
     );
   }
@@ -183,10 +204,12 @@ export default function SupportConversationPage() {
         <Link href="/inbox" className="text-sm text-fg/50 hover:text-fg transition-colors shrink-0">
           ←
         </Link>
-        <SupportLogo />
+        <SupportLogo human={status === 'human'} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="font-display font-semibold text-fg text-sm">CREET Support</span>
+            <span className="font-display font-semibold text-fg text-sm">
+              {status === 'human' ? 'CREET Support Team' : 'CREET Support'}
+            </span>
             <VerifiedBadge size={14} />
           </div>
           <SenderBadge status={status} />

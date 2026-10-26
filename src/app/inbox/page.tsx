@@ -12,6 +12,7 @@ import EmptyState from '@/components/EmptyState';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import Avatar from '@/components/Avatar';
 import PageLoader from '@/components/PageLoader';
+import { getSupportConversation } from '@/lib/support';
 
 const PAGE_SIZE = 30;
 
@@ -71,6 +72,7 @@ export default function InboxPage() {
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [total, setTotal] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [supportHuman, setSupportHuman] = useState(false);
 
   const load = useCallback(async (silent: boolean) => {
     if (!silent) {
@@ -91,6 +93,13 @@ export default function InboxPage() {
   useEffect(() => {
     if (user) load(false);
   }, [user, load]);
+
+  useEffect(() => {
+    if (!user) return;
+    getSupportConversation()
+      .then((res) => setSupportHuman(res.status === 'human'))
+      .catch(() => {});
+  }, [user]);
 
   // Live updates: this replaces message notifications
   useEffect(() => {
@@ -149,6 +158,31 @@ export default function InboxPage() {
           <p className="text-xs text-muted mt-0.5">{totalUnread > 0 ? `${totalUnread} unread` : 'All caught up'}</p>
         )}
       </div>
+
+      {supportHuman && (
+        <div className="px-5 pb-3">
+          <Link
+            href="/inbox/support"
+            className="ripple flex items-center gap-3 p-3.5 rounded-2xl bg-mist border border-green-500/25 active:scale-[0.98] transition-transform"
+          >
+            <div className="h-11 w-11 rounded-full bg-green-500 flex items-center justify-center shrink-0">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 13v-1a8 8 0 0116 0v1" />
+                <rect x="2.5" y="13" width="4" height="6" rx="1.5" />
+                <rect x="17.5" y="13" width="4" height="6" rx="1.5" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 19v.5a3 3 0 01-3 3H14" />
+              </svg>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-semibold text-fg">CREET Support Team</span>
+                <VerifiedBadge size={12} />
+              </div>
+              <span className="text-xs text-green-400 font-medium">Connected to a human agent</span>
+            </div>
+          </Link>
+        </div>
+      )}
 
       {!loading && !error && hasConversations && (
         <>
