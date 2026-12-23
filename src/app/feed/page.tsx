@@ -12,6 +12,7 @@ import {
 import { useRequireAnyAuth } from '@/contexts/useRequireAnyAuth';
 import { useToast } from '@/contexts/ToastContext';
 import Avatar from '@/components/Avatar';
+import ReelViewer, { FeedVideo } from '@/components/Reels';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import BottomNav from '@/components/BottomNav';
 import NotificationBell from '@/components/NotificationBell';
@@ -54,7 +55,7 @@ function CommentIcon() {
   );
 }
 
-function PostCard({ post, isMine, onDelete }: { post: NetworkPost; isMine: boolean; onDelete: (id: number) => void }) {
+function PostCard({ post, isMine, onDelete, onPlay }: { post: NetworkPost; isMine: boolean; onDelete: (id: number) => void; onPlay: (id: number) => void }) {
   const { showToast } = useToast();
   const [liked, setLiked] = useState(post.liked_by_me);
   const [likeCount, setLikeCount] = useState(post.like_count);
@@ -148,7 +149,7 @@ function PostCard({ post, isMine, onDelete }: { post: NetworkPost; isMine: boole
 
       {post.video_url && (
         <div className="mt-3 rounded-xl overflow-hidden bg-black">
-          <video src={post.video_url} controls playsInline preload="metadata" className="w-full max-h-96" />
+          <FeedVideo src={post.video_url} onOpen={() => onPlay(post.id)} />
         </div>
       )}
 
@@ -212,6 +213,7 @@ export default function NetworkFeedPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [showSuggested, setShowSuggested] = useState(true);
   const router = useRouter();
+  const [reelId, setReelId] = useState<number | null>(null);
 
   // the + button sends this event
   useEffect(() => {
@@ -329,6 +331,7 @@ export default function NetworkFeedPage() {
               post={post}
               isMine={post.author.username === user.username}
               onDelete={handleDelete}
+              onPlay={setReelId}
             />
           ))}
         </div>
@@ -345,6 +348,10 @@ export default function NetworkFeedPage() {
             {loadingMore ? 'Loading...' : 'Load more posts'}
           </button>
         </div>
+      )}
+
+      {reelId !== null && (
+        <ReelViewer posts={posts.filter((p) => p.video_url)} startId={reelId} onClose={() => setReelId(null)} />
       )}
 
       <BottomNav />
