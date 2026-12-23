@@ -38,7 +38,7 @@ export default function FreelancerDashboard() {
 
   return (
     <div className="min-h-screen bg-black pb-20 animate-fade-in-up">
-      <header className="border-b border-line/60 px-5 py-4 flex items-center justify-between safe-top">
+      <header className="border-b border-line px-5 py-4 flex items-center justify-between safe-top">
         <span className="font-display text-lg font-bold tracking-tight text-fg">CREET</span>
         <button onClick={logout} className="text-sm text-fg/50 hover:text-blue transition-colors">
           Log out

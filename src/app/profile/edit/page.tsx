@@ -52,7 +52,7 @@ export default function EditProfilePage() {
   if (loading || !user) {
     return (
       <main className="min-h-screen bg-black pb-24 animate-pulse">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-line/60 safe-top">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-line safe-top">
           <div className="h-4 w-12 bg-line/20 rounded" />
           <div className="h-5 w-24 bg-line/20 rounded" />
           <span className="w-10" />
@@ -91,7 +91,7 @@ export default function EditProfilePage() {
 
   return (
     <main className="min-h-screen bg-black pb-24 animate-fade-in-up">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-line/60 safe-top">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-line safe-top">
         <Link href="/profile" className="text-sm text-muted hover:text-fg transition-colors">
           ← Back
         </Link>

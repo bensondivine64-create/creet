@@ -1,5 +1,6 @@
 'use client';
 
+import PageHeader from '@/components/PageHeader';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRequireAnyAuth } from '@/contexts/useRequireAnyAuth';
@@ -97,7 +98,7 @@ function Row({ href, icon, title, subtitle, accent, delay = 0 }: RowProps) {
     <Link
       href={href}
       style={{ animationDelay: `${delay}ms` }}
-      className="opacity-0 animate-fade-in-up flex items-center gap-4 py-4 border-b border-line/60 active:opacity-60 transition-opacity"
+      className="opacity-0 animate-fade-in-up flex items-center gap-4 py-4 border-b border-line active:opacity-60 transition-opacity"
     >
       <span className={accent ? 'text-blue shrink-0' : 'text-fg/60 shrink-0'}>{icon}</span>
       <div className="min-w-0 flex-1">
@@ -138,13 +139,7 @@ export default function SettingsPage() {
 
   return (
     <main className="min-h-screen bg-black pb-24 animate-fade-in-up">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-line/60">
-        <Link href="/profile" className="text-sm text-muted hover:text-fg transition-colors">
-          ← Back
-        </Link>
-        <span className="font-display text-lg font-bold text-fg">Settings</span>
-        <span className="w-10" />
-      </div>
+      <PageHeader title="Settings" backHref="/profile" />
 
       <div className="max-w-2xl mx-auto px-5 py-8">
         <Link href="/profile" className="flex flex-col items-center text-center mb-10 active:opacity-70 transition-opacity">
@@ -200,7 +195,7 @@ export default function SettingsPage() {
         <button
           onClick={handleLogout}
           style={{ animationDelay: '280ms' }}
-          className="opacity-0 animate-fade-in-up w-full flex items-center gap-4 py-4 border-b border-line/60 active:opacity-60 transition-opacity mt-2"
+          className="opacity-0 animate-fade-in-up w-full flex items-center gap-4 py-4 border-b border-line active:opacity-60 transition-opacity mt-2"
         >
           <span className="text-red-400 shrink-0"><LogoutIcon /></span>
           <span className="text-red-400 font-medium text-sm">Log out</span>

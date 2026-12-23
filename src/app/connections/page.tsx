@@ -115,7 +115,7 @@ export default function ConnectionsPage() {
   if (loading || !user) {
     return (
       <main className="min-h-screen bg-black pb-40">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-line/60 safe-top">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-line safe-top">
           <div className="h-4 w-12 bg-line/20 rounded animate-pulse" />
           <div className="h-5 w-28 bg-line/20 rounded animate-pulse" />
           <span className="w-10" />
@@ -127,7 +127,7 @@ export default function ConnectionsPage() {
 
   return (
     <main className="min-h-screen bg-black pb-40">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-line/60 safe-top">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-line safe-top">
         <Link href="/browse" className="text-sm text-muted hover:text-fg transition-colors">← Back</Link>
         <span className="font-display text-lg font-bold text-fg">Connections</span>
         <span className="w-10" />

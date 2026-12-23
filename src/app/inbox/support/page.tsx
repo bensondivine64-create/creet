@@ -200,7 +200,7 @@ export default function SupportConversationPage() {
 
   return (
     <main className="min-h-screen bg-black flex flex-col">
-      <div className="flex items-center gap-3 px-5 py-4 border-b border-line/60 safe-top header-blur">
+      <div className="flex items-center gap-3 px-5 py-4 border-b border-line safe-top header-blur">
         <Link href="/inbox" className="text-sm text-fg/50 hover:text-fg transition-colors shrink-0">
           ←
         </Link>
@@ -289,7 +289,7 @@ export default function SupportConversationPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="border-t border-line/60 px-5 py-4 flex items-center gap-2.5 safe-bottom">
+      <form onSubmit={handleSubmit} className="border-t border-line px-5 py-4 flex items-center gap-2.5 safe-bottom">
         <div className="relative flex-1">
           <input
             ref={inputRef}

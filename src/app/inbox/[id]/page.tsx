@@ -138,7 +138,7 @@ export default function ConversationPage() {
 
   return (
     <main className="min-h-screen bg-black flex flex-col">
-      <div className="flex items-center gap-3 px-5 py-4 border-b border-line/60 safe-top">
+      <div className="flex items-center gap-3 px-5 py-4 border-b border-line safe-top">
         <Link href="/inbox" className="text-sm text-fg/50 hover:text-fg transition-colors shrink-0">
           ←
         </Link>
@@ -217,7 +217,7 @@ export default function ConversationPage() {
         <div ref={bottomRef} />
       </div>
 
-      <form onSubmit={handleSend} className="border-t border-line/60 px-5 py-4 flex items-center gap-2.5">
+      <form onSubmit={handleSend} className="border-t border-line px-5 py-4 flex items-center gap-2.5">
         <input
           ref={fileInputRef}
           type="file"

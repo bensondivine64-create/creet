@@ -1,5 +1,6 @@
 'use client';
 
+import PageHeader from '@/components/PageHeader';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,10 +11,10 @@ function Toggle({ on, onClick }: { on: boolean; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className={`relative h-6 w-11 rounded-full transition-colors shrink-0 ${on ? 'bg-blue' : 'bg-line/40'}`}
+      className={`relative h-6 w-11 rounded-full transition-colors shrink-0 ${on ? 'bg-blue' : 'bg-white/20'}`}
     >
       <span
-        className={`absolute top-0.5 h-5 w-5 rounded-full transition-transform ${on ? 'bg-black translate-x-5' : 'bg-white translate-x-0.5'}`}
+        className={`absolute left-0 top-0.5 h-5 w-5 rounded-full transition-transform ${on ? 'bg-black translate-x-5' : 'bg-white translate-x-0.5'}`}
       />
     </button>
   );
@@ -41,14 +42,10 @@ export default function PrivacySettingsPage() {
 
   return (
     <main className="min-h-screen bg-black pb-24">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-line/60">
-        <Link href="/settings" className="text-sm text-muted hover:text-fg transition-colors">← Back</Link>
-        <span className="font-display text-lg font-bold text-fg">Privacy</span>
-        <span className="w-10" />
-      </div>
+      <PageHeader title="Privacy" backHref="/settings" />
 
       <div className="max-w-2xl mx-auto px-5 py-6">
-        <div className="flex items-center justify-between py-4 border-b border-line/60">
+        <div className="flex items-center justify-between py-4 border-b border-line">
           <div className="min-w-0 pr-3">
             <div className="text-fg text-sm font-medium">Show when I&apos;m active</div>
             <div className="text-xs text-muted mt-0.5">

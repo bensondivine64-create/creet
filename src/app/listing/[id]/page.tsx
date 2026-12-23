@@ -23,7 +23,7 @@ import { formatRelativeTime } from '@/lib/time';
 function DetailSkeleton() {
   return (
     <main className="min-h-screen bg-black flex flex-col animate-pulse">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-line/60 safe-top">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-line safe-top">
         <div className="h-4 w-14 bg-line/20 rounded" />
         <div className="h-5 w-16 bg-line/20 rounded" />
         <span className="w-10" />
@@ -188,7 +188,7 @@ export default function ListingDetailPage() {
 
   return (
     <main className="min-h-screen bg-black flex flex-col pb-52">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-line/60 safe-top">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-line safe-top">
         <button type="button" onClick={() => (window.history.length > 1 ? router.back() : router.push('/browse'))} className="text-sm text-muted hover:text-fg transition-colors">← Back</button>
         <Link href="/" className="font-display text-lg font-bold tracking-tight text-fg">
           CREET
@@ -295,7 +295,7 @@ export default function ListingDetailPage() {
 
           <p className="text-sm text-fg/80 leading-relaxed mt-5">{listing.description}</p>
 
-          <div className="mt-10 pt-8 border-t border-line/60">
+          <div className="mt-10 pt-8 border-t border-line">
             <h2 className="font-display font-semibold text-fg mb-5">
               Comments {commentsTotal > 0 && `(${commentsTotal})`}
             </h2>
@@ -379,7 +379,7 @@ export default function ListingDetailPage() {
 
       {!error && listing && (
         <div
-          className="fixed inset-x-0 z-20 bg-black border-t border-line/60 px-5 py-4 flex items-center justify-between"
+          className="fixed inset-x-0 z-20 bg-black border-t border-line px-5 py-4 flex items-center justify-between"
           style={{ bottom: 'calc(5.25rem + env(safe-area-inset-bottom))' }}
         >
           <span className="font-display text-xl font-bold text-fg">

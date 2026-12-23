@@ -1,5 +1,6 @@
 'use client';
 
+import PageHeader from '@/components/PageHeader';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -62,11 +63,7 @@ export default function AccountSettingsPage() {
 
   return (
     <main className="min-h-screen bg-black pb-24">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-line/60">
-        <Link href="/settings" className="text-sm text-muted hover:text-fg transition-colors">← Back</Link>
-        <span className="font-display text-lg font-bold text-fg">Account</span>
-        <span className="w-10" />
-      </div>
+      <PageHeader title="Account" backHref="/settings" />
 
       <div className="max-w-2xl mx-auto px-5 py-8 space-y-10">
         <div>
@@ -105,7 +102,7 @@ export default function AccountSettingsPage() {
           </form>
         </div>
 
-        <div className="pt-8 border-t border-line/60">
+        <div className="pt-8 border-t border-line">
           <h2 className="font-semibold text-red-400 text-sm mb-1">Delete account</h2>
           <p className="text-xs text-muted mb-3">This permanently deletes your account and cannot be undone.</p>
 

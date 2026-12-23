@@ -31,7 +31,7 @@ export default function RequestsFeedPage() {
 
   return (
     <main className="min-h-screen bg-black">
-      <header className="border-b border-line/60 px-5 py-4 flex items-center justify-between">
+      <header className="border-b border-line px-5 py-4 flex items-center justify-between">
         <span className="font-display text-lg font-bold tracking-tight text-fg">CREET</span>
         <button onClick={logout} className="text-sm text-fg/50 hover:text-blue transition-colors">
           Log out
@@ -85,7 +85,7 @@ export default function RequestsFeedPage() {
                 <h2 className="font-display font-semibold text-fg text-base">{item.title}</h2>
                 <p className="text-sm text-fg/60 mt-1 line-clamp-2">{item.description}</p>
 
-                <div className="flex items-center justify-between mt-3 pt-3 border-t border-line/60">
+                <div className="flex items-center justify-between mt-3 pt-3 border-t border-line">
                   <span className="text-sm font-bold text-fg">
                     {item.display_currency ?? item.currency} {(item.display_price ?? item.price).toLocaleString()}
                   </span>

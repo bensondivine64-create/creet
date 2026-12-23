@@ -199,7 +199,7 @@ export default function PublicProfilePage() {
 
   return (
     <main className="min-h-screen bg-black pb-16 animate-fade-in-up">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-line/60 relative z-10 bg-black safe-top">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-line relative z-10 bg-black safe-top">
         <button type="button" onClick={() => (window.history.length > 1 ? router.back() : router.push('/browse'))} className="text-sm text-muted hover:text-fg transition-colors">← Back</button>
         <span className="font-display text-lg font-bold tracking-tight text-fg">CREET</span>
         {viewer && !isOwnProfile ? (
@@ -317,7 +317,7 @@ export default function PublicProfilePage() {
           )}
 
           {profile.categories.length > 0 && (
-            <div className="mt-6 pt-6 border-t border-line/60">
+            <div className="mt-6 pt-6 border-t border-line">
               <h2 className="font-display text-base font-bold text-fg mb-3">Skills</h2>
               <div className="flex flex-wrap gap-2">
                 {profile.categories.map((cat) => (

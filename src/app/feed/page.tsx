@@ -154,7 +154,7 @@ function PostCard({ post, isMine, onDelete }: { post: NetworkPost; isMine: boole
 
       {post.file_url && <FileAttachment url={post.file_url} name={post.file_name} />}
 
-      <div className="flex items-center gap-5 mt-3.5 pt-3 border-t border-line/60">
+      <div className="flex items-center gap-5 mt-3.5 pt-3 border-t border-line">
         <button onClick={toggleLike} disabled={likeLoading} className="flex items-center gap-1.5 active:scale-95 transition-transform disabled:opacity-50">
           <HeartIcon filled={liked} />
           <span className={`text-xs font-medium ${liked ? 'text-red-400' : 'text-muted'}`}>{likeCount > 0 ? likeCount : 'Like'}</span>
@@ -166,7 +166,7 @@ function PostCard({ post, isMine, onDelete }: { post: NetworkPost; isMine: boole
       </div>
 
       {showComments && (
-        <div className="mt-3 pt-3 border-t border-line/60 space-y-3">
+        <div className="mt-3 pt-3 border-t border-line space-y-3">
           {comments.map((c) => (
             <div key={c.id} className="flex items-start gap-2">
               <Avatar avatar={c.author.avatar} name={c.author.full_name} size={24} />

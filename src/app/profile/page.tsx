@@ -1,5 +1,6 @@
 'use client';
 
+import PageHeader from '@/components/PageHeader';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRequireAnyAuth } from '@/contexts/useRequireAnyAuth';
@@ -147,7 +148,7 @@ export default function ProfilePage() {
   if (loading || !user) {
     return (
       <main className="min-h-screen bg-black pb-24 animate-pulse">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-line/60 safe-top">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-line safe-top">
           <div className="h-4 w-12 bg-line/20 rounded" />
           <div className="h-5 w-16 bg-line/20 rounded" />
           <span className="w-5" />
@@ -169,15 +170,9 @@ export default function ProfilePage() {
 
   return (
     <main className="min-h-screen bg-black pb-24 animate-fade-in-up">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-line/60 relative z-10 bg-black safe-top">
-        <Link href="/browse" className="text-sm text-muted hover:text-fg transition-colors">
-          ← Back
-        </Link>
-        <span className="font-display text-lg font-bold text-fg">Profile</span>
-        <Link href="/settings" className="text-muted hover:text-fg transition-colors">
+      <PageHeader title="Profile" backHref="/browse" right={<><Link href="/settings" className="text-muted hover:text-fg transition-colors">
           <GearIcon />
-        </Link>
-      </div>
+        </Link></>} />
 
       <div className="relative">
         <div className="h-36 bg-mist relative overflow-hidden">
@@ -261,13 +256,13 @@ export default function ProfilePage() {
 
           <Link
             href={`/u/${user.username}`}
-            className="block text-center text-xs text-muted mt-5 border border-line/60 rounded-full py-2.5 active:opacity-60 transition-opacity"
+            className="block text-center text-xs text-muted mt-5 border border-line rounded-full py-2.5 active:opacity-60 transition-opacity"
           >
             View how others see your profile
           </Link>
 
           {user.categories && user.categories.length > 0 && (
-            <div className="mt-6 pt-6 pb-16 border-t border-line/60">
+            <div className="mt-6 pt-6 pb-16 border-t border-line">
               <h2 className="font-display text-base font-bold text-fg mb-3">Skills</h2>
               <div className="flex flex-wrap gap-2">
                 {user.categories.map((cat) => (

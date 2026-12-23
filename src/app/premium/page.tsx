@@ -1,5 +1,6 @@
 'use client';
 
+import PageHeader from '@/components/PageHeader';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -115,13 +116,7 @@ export default function PremiumPage() {
 
   return (
     <main className="min-h-screen bg-black">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-line safe-top">
-        <Link href="/profile" className="text-sm text-fg/50 hover:text-fg transition-colors">
-          ← Back
-        </Link>
-        <span className="font-display text-lg font-bold text-fg">Premium</span>
-        <span className="w-10" />
-      </div>
+      <PageHeader title="Premium" backHref="/profile" />
 
       <div className="max-w-2xl mx-auto px-5 py-8">
         <h1 className="font-display text-2xl font-bold text-fg mb-2">Stand out on CREET</h1>
@@ -168,7 +163,7 @@ export default function PremiumPage() {
         <button
           onClick={handleUpgrade}
           disabled={loading || !quoteLoaded}
-          className="ripple btn-elevated w-full bg-blue hover:bg-blue-deep disabled:opacity-60 text-white text-sm font-semibold rounded-xl py-3 transition-colors active:scale-[0.98]"
+          className="ripple btn-elevated w-full bg-blue hover:bg-blue-deep disabled:opacity-60 text-black text-sm font-bold rounded-full py-4 transition-colors active:scale-[0.98]"
         >
           {loading ? (
             'Processing…'
@@ -177,7 +172,7 @@ export default function PremiumPage() {
           ) : (
             <span className="inline-flex items-center gap-2">
               Upgrade
-              <span className="h-3 w-14 rounded bg-white/20 animate-pulse" />
+              <span className="h-3 w-14 rounded bg-black/20 animate-pulse" />
             </span>
           )}
         </button>

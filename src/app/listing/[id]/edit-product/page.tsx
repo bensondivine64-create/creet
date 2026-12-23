@@ -81,7 +81,7 @@ export default function EditProductPage() {
 
   return (
     <main className="min-h-screen bg-black">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-line/60">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-line">
         <Link href={`/listing/${params.id}`} className="text-sm text-fg/50 hover:text-fg transition-colors">← Back</Link>
         <span className="font-display text-lg font-bold text-fg">Edit product</span>
         <span className="w-10" />

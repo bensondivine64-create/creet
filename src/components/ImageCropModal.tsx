@@ -43,7 +43,7 @@ export default function ImageCropModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black flex flex-col" style={{ height: '100dvh' }}>
-      <div className="flex items-center justify-between px-5 py-4 border-b border-line/60 shrink-0">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-line shrink-0">
         <button onClick={onCancel} className="text-sm text-muted" disabled={processing}>
           Cancel
         </button>

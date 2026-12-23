@@ -1,5 +1,6 @@
 'use client';
 
+import PageHeader from '@/components/PageHeader';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRequireAnyAuth } from '@/contexts/useRequireAnyAuth';
@@ -43,11 +44,7 @@ export default function BlockedAccountsPage() {
 
   return (
     <main className="min-h-screen bg-black pb-24">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-line/60">
-        <Link href="/settings" className="text-sm text-muted hover:text-fg transition-colors">← Back</Link>
-        <span className="font-display text-lg font-bold text-fg">Blocked accounts</span>
-        <span className="w-10" />
-      </div>
+      <PageHeader title="Blocked accounts" backHref="/settings" />
 
       <div className="max-w-2xl mx-auto px-5 py-8">
         {listLoading && <p className="text-sm text-muted text-center py-10">Loading...</p>}
