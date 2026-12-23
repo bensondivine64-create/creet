@@ -1,122 +1,151 @@
 'use client';
+// flow-v1
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRequireAnyAuth } from '@/contexts/useRequireAnyAuth';
-import { updateProfile } from '@/lib/profile';
+import { updateProfile, uploadAvatar } from '@/lib/profile';
 import { CATEGORIES } from '@/lib/categories';
 import LoadingOverlay from '@/components/LoadingOverlay';
-import ImagePreviewSheet from '@/components/ImagePreviewSheet';
 import CountryPicker from '@/components/CountryPicker';
-import { uploadAvatar } from '@/lib/profile';
+import ImagePreviewSheet from '@/components/ImagePreviewSheet';
+import {
+  FlowShell,
+  FloatField,
+  FlowButton,
+  FlowError,
+  GroupLabel,
+  GroupError,
+  OptionCard,
+  Chip,
+} from '@/components/FlowUI';
 
 const EXPERIENCE_LEVELS = ['New to freelancing', '1-3 years', '3-5 years', '5+ years'];
+const PRIOR_WORK_OPTIONS = ['Worked for a company', 'Worked with freelance clients', 'Both', "Neither yet — I'm new"];
 const STORE_TYPES = ['Individual seller', 'Small business', 'Registered company'];
 const BUDGET_RANGES = ['Under ₦20,000', '₦20,000 - ₦100,000', '₦100,000 - ₦500,000', '₦500,000+'];
-const PRIOR_WORK_OPTIONS = ['Worked for a company', 'Worked with freelance clients', 'Both', "Neither yet — I'm new"];
-const BUYER_INTENTS = ['Freelancers', 'Vendors'];
-const BUYER_FREELANCER_TYPES = ['Just looking for services', 'Recruiter — hiring for a company'];
 
-const TOTAL_STEPS = 3;
+const SHIPPING_OPTIONS = [
+  { value: 'Yes', title: 'Yes, I ship nationwide', desc: 'Buyers anywhere can order from you' },
+  { value: 'No, local pickup/delivery only', title: 'No, local only', desc: 'Pickup or delivery in your area' },
+];
+
+const BUYER_INTENTS = [
+  { value: 'Freelancers', title: 'Hire freelancers', desc: 'Find people for services and projects' },
+  { value: 'Vendors', title: 'Shop from vendors', desc: 'Find products and trusted sellers' },
+];
+
+const BUYER_TYPES = [
+  { value: 'Just looking for services', title: 'Just looking for services', desc: 'Hiring for myself or a small project' },
+  { value: 'Recruiter — hiring for a company', title: "I'm a recruiter", desc: "Hiring for a company. You'll get a Recruiter badge." },
+];
+
+type StepId = 'about' | 'interests' | 'freelancer-exp' | 'freelancer-id' | 'vendor-store' | 'buyer-intent';
+
+function Spinner() {
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black">
+      <span className="h-6 w-6 animate-spin-fast rounded-full border-2 border-white/20 border-t-white" />
+    </div>
+  );
+}
 
 export default function CreateProfilePage() {
   const { user, loading: authLoading } = useRequireAnyAuth();
   const { refreshUser } = useAuth();
   const router = useRouter();
 
-  const [step, setStep] = useState(1);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [showErrors, setShowErrors] = useState(false);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [prefilled, setPrefilled] = useState(false);
 
-  const [bio, setBio] = useState('');
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState('');
+  const [avatarReview, setAvatarReview] = useState<File | null>(null);
+
   const [shortBio, setShortBio] = useState('');
+  const [bio, setBio] = useState('');
   const [location, setLocation] = useState('');
   const [country, setCountry] = useState('');
   const [categories, setCategories] = useState<string[]>([]);
-  const [avatarFile, setAvatarFile] = useState<File | null>(null);
-  const [avatarPreview, setAvatarPreview] = useState<string>('');
-  const [avatarReview, setAvatarReview] = useState<File | null>(null);
-  const [experience, setExperience] = useState('');
-  const [storeType, setStoreType] = useState('');
-  const [shipsNationwide, setShipsNationwide] = useState('');
-  const [budgetRange, setBudgetRange] = useState('');
 
+  const [experience, setExperience] = useState('');
+  const [priorWorkType, setPriorWorkType] = useState('');
+  const [priorWorkName, setPriorWorkName] = useState('');
   const [legalName, setLegalName] = useState('');
   const [dob, setDob] = useState('');
   const [address, setAddress] = useState('');
-  const [priorWorkType, setPriorWorkType] = useState('');
-  const [priorWorkName, setPriorWorkName] = useState('');
 
+  const [storeType, setStoreType] = useState('');
+  const [shipsNationwide, setShipsNationwide] = useState('');
   const [businessName, setBusinessName] = useState('');
 
   const [buyerIntent, setBuyerIntent] = useState('');
   const [buyerFreelancerType, setBuyerFreelancerType] = useState('');
+  const [budgetRange, setBudgetRange] = useState('');
 
-  const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!user || prefilled) return;
+    if (user.country) setCountry(user.country);
+    if (user.full_name) setLegalName(user.full_name);
+    if (user.date_of_birth) setDob(user.date_of_birth.slice(0, 10));
+    setPrefilled(true);
+  }, [user, prefilled]);
+
+  const role = user?.role;
+
+  const steps: StepId[] = useMemo(() => {
+    if (role === 'freelancer') return ['about', 'interests', 'freelancer-exp', 'freelancer-id'];
+    if (role === 'vendor') return ['about', 'interests', 'vendor-store'];
+    return ['about', 'interests', 'buyer-intent'];
+  }, [role]);
+
+  const current = steps[Math.min(stepIndex, steps.length - 1)];
+  const needsPriorWorkName = !!priorWorkType && priorWorkType !== "Neither yet — I'm new";
+
+  const fe = {
+    country: !country ? 'Choose your country' : '',
+    categories: categories.length === 0 ? 'Pick at least one to continue' : '',
+    experience: !experience ? 'Choose one' : '',
+    priorWorkType: !priorWorkType ? 'Choose one' : '',
+    priorWorkName: needsPriorWorkName && !priorWorkName.trim() ? 'This is required' : '',
+    legalName: !legalName.trim() ? 'Enter your full legal name' : '',
+    dob: !dob ? 'Enter your date of birth' : '',
+    address: !address.trim() ? 'Enter your address' : '',
+    storeType: !storeType ? 'Choose one' : '',
+    shipsNationwide: !shipsNationwide ? 'Choose one' : '',
+    businessName: !businessName.trim() ? 'Enter your business name' : '',
+    buyerIntent: !buyerIntent ? 'Choose one' : '',
+    buyerFreelancerType: buyerIntent === 'Freelancers' && !buyerFreelancerType ? 'Choose one' : '',
+  };
+  type FE = keyof typeof fe;
+
+  const stepFields: Record<StepId, FE[]> = {
+    about: ['country'],
+    interests: ['categories'],
+    'freelancer-exp': ['experience', 'priorWorkType', 'priorWorkName'],
+    'freelancer-id': ['legalName', 'dob', 'address'],
+    'vendor-store': ['storeType', 'shipsNationwide', 'businessName'],
+    'buyer-intent': ['buyerIntent', 'buyerFreelancerType'],
+  };
+
+  const shown = (k: FE) => (showErrors ? fe[k] : '');
+  const stepInvalid = (id: StepId) => stepFields[id].some((k) => !!fe[k]);
 
   function toggleCategory(cat: string) {
-    setCategories((prev) =>
-      prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
-    );
+    setCategories((prev) => (prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]));
   }
 
-  function needsPriorWorkName() {
-    return priorWorkType && priorWorkType !== "Neither yet — I'm new";
-  }
-
-  function validateStep1(): string {
-    if (!country) return 'Please select your country';
-    return '';
-  }
-
-  function validateStep2(): string {
-    if (categories.length === 0) return 'Please select at least one category';
-    return '';
-  }
-
-  function validateStep3(): string {
-    if (user?.role === 'freelancer') {
-      if (!experience) return 'Please select your experience level';
-      if (!legalName.trim()) return 'Full legal name is required';
-      if (!dob) return 'Date of birth is required';
-      if (!address.trim()) return 'Address is required';
-      if (!priorWorkType) return 'Please answer whether you have worked before';
-      if (needsPriorWorkName() && !priorWorkName.trim()) return 'Please name the company or client';
-    }
-    if (user?.role === 'vendor') {
-      if (!storeType) return 'Please select what kind of seller you are';
-      if (!shipsNationwide) return 'Please answer the shipping question';
-      if (!businessName.trim()) return 'Business name is required';
-    }
-    if (user?.role === 'buyer') {
-      if (!buyerIntent) return "Please tell us what you're looking for";
-      if (buyerIntent === 'Freelancers' && !buyerFreelancerType) return 'Please answer the recruiter question';
-    }
-    return '';
-  }
-
-  function handleNext() {
-    const err = step === 1 ? validateStep1() : validateStep2();
-    if (err) {
-      setError(err);
-      return;
-    }
+  function back() {
     setError('');
-    setStep((s) => s + 1);
+    setShowErrors(false);
+    setStepIndex((i) => Math.max(0, i - 1));
   }
 
-  function handleBack() {
-    setError('');
-    setStep((s) => s - 1);
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const validationError = validateStep3();
-    if (validationError) {
-      setError(validationError);
-      return;
-    }
+  async function finish() {
     setError('');
     setSaving(true);
     try {
@@ -124,27 +153,25 @@ export default function CreateProfilePage() {
         try {
           await uploadAvatar(avatarFile);
         } catch {
-          // non-fatal — profile setup continues even if avatar upload fails
+          // non-fatal: setup continues even if the photo fails to upload
         }
       }
-      const onboarding_extra: Record<string, string> = {};
 
-      if (user?.role === 'freelancer') {
+      const onboarding_extra: Record<string, string> = {};
+      if (role === 'freelancer') {
         onboarding_extra.experience = experience;
         onboarding_extra.legal_name = legalName.trim();
         onboarding_extra.date_of_birth = dob;
         onboarding_extra.address = address.trim();
         onboarding_extra.prior_work_type = priorWorkType;
-        if (needsPriorWorkName()) onboarding_extra.prior_work_name = priorWorkName.trim();
+        if (needsPriorWorkName) onboarding_extra.prior_work_name = priorWorkName.trim();
       }
-
-      if (user?.role === 'vendor') {
+      if (role === 'vendor') {
         onboarding_extra.store_type = storeType;
         onboarding_extra.ships_nationwide = shipsNationwide;
         onboarding_extra.business_name = businessName.trim();
       }
-
-      if (user?.role === 'buyer') {
+      if (role === 'buyer') {
         if (budgetRange) onboarding_extra.budget_range = budgetRange;
         onboarding_extra.buyer_intent = buyerIntent;
         if (buyerIntent === 'Freelancers') onboarding_extra.buyer_freelancer_type = buyerFreelancerType;
@@ -154,44 +181,50 @@ export default function CreateProfilePage() {
       await refreshUser();
       router.push('/browse');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save profile');
+      setError(err instanceof Error ? err.message : 'Could not save your profile. Please try again.');
       setSaving(false);
     }
   }
 
-  if (authLoading || !user) {
-    return <div className="min-h-screen flex items-center justify-center text-muted text-sm">Loading...</div>;
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (stepInvalid(current)) {
+      setShowErrors(true);
+      return;
+    }
+    setShowErrors(false);
+    setError('');
+    if (stepIndex < steps.length - 1) setStepIndex((i) => i + 1);
+    else finish();
   }
 
+  if (authLoading || !user) return <Spinner />;
+
+  const lastStep = stepIndex >= steps.length - 1;
+
+  const categoryTitle =
+    role === 'freelancer' ? 'What services do you offer?' : role === 'vendor' ? 'What do you sell?' : 'What are you interested in?';
+
   const bioLabel =
-    user.role === 'freelancer'
+    role === 'freelancer'
       ? 'Tell buyers about your skills'
-      : user.role === 'vendor'
-      ? "Describe your store or what you sell"
-      : 'What are you usually looking for?';
+      : role === 'vendor'
+        ? 'Describe your store or what you sell'
+        : 'What are you usually looking for?';
 
-  const bioPlaceholder =
-    user.role === 'freelancer'
-      ? 'e.g. I build websites and mobile apps with 3 years of experience...'
-      : user.role === 'vendor'
-      ? 'e.g. We sell quality electronics and accessories...'
-      : 'e.g. I usually hire designers and developers for small projects...';
-
-  const categoryLabel =
-    user.role === 'freelancer'
-      ? 'What services do you offer?'
-      : user.role === 'vendor'
-      ? 'What do you sell?'
-      : "What are you interested in?";
-
-  const stepTitles = ['About you', categoryLabel.replace('?', ''), user.role === 'buyer' ? 'A few more questions' : 'Verification'];
-
-  const inputClass =
-    'w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-sm text-fg placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-white/30 focus:border-white/40 transition-colors';
+  const meta: Record<StepId, { title: string; subtitle: string }> = {
+    about: { title: 'Set up your profile', subtitle: 'Add a photo and a few details so people know who you are.' },
+    interests: { title: categoryTitle, subtitle: 'Pick all that apply. This shapes what you see on CREET.' },
+    'freelancer-exp': { title: 'Your experience', subtitle: 'This helps buyers know what to expect from you.' },
+    'freelancer-id': { title: 'Verify your details', subtitle: "Private. Only used to verify your account, never shown publicly." },
+    'vendor-store': { title: 'About your store', subtitle: 'Tell buyers who they are buying from.' },
+    'buyer-intent': { title: 'What brings you here?', subtitle: "We'll tailor your feed to match." },
+  };
 
   return (
-    <main className="min-h-screen bg-paper flex items-center justify-center px-5 py-10">
-      {saving && <LoadingOverlay label="Saving your profile..." />}
+    <form onSubmit={onSubmit} noValidate>
+      {saving && <LoadingOverlay label="Setting up your feed..." />}
+
       {avatarReview && (
         <ImagePreviewSheet
           file={avatarReview}
@@ -207,373 +240,190 @@ export default function CreateProfilePage() {
         />
       )}
 
-      <div className="w-full max-w-md">
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-display text-xl font-bold text-fg">Set up your profile</span>
-            <span className="text-xs text-muted font-medium">{step} / {TOTAL_STEPS}</span>
-          </div>
-          <div className="flex gap-1.5">
-            {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
-              <div
-                key={i}
-                className={`h-1 flex-1 rounded-full transition-colors ${
-                  i < step ? 'bg-blue' : 'bg-line'
-                }`}
-              />
-            ))}
-          </div>
-          <p className="text-sm text-muted mt-3">{stepTitles[step - 1]}</p>
-        </div>
+      <FlowShell
+        step={stepIndex}
+        total={steps.length}
+        title={meta[current].title}
+        subtitle={meta[current].subtitle}
+        onBack={stepIndex > 0 ? back : undefined}
+        footer={<FlowButton loading={saving}>{lastStep ? 'Finish setup' : 'Continue'}</FlowButton>}
+      >
+        {error && <FlowError>{error}</FlowError>}
 
-        <div className="ripple card-elevated bg-mist border border-line rounded-2xl p-7">
-          {error && (
-            <div className="mb-4 text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
-              {error}
+        {current === 'about' && (
+          <>
+            <div className="flex flex-col items-center pb-1">
+              <label className="relative flex h-28 w-28 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-white/15 bg-mist active:scale-95 transition-transform">
+                {avatarPreview ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={avatarPreview} alt="Your profile photo" className="h-full w-full object-cover" />
+                ) : (
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className="text-muted">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 8h3l2-3h6l2 3h3v11H4V8z" />
+                    <circle cx="12" cy="13.5" r="3.5" />
+                  </svg>
+                )}
+                <span className="absolute inset-x-0 bottom-0 bg-black/65 py-1.5 text-center text-[11px] font-semibold text-white">
+                  {avatarPreview ? 'Change' : 'Add photo'}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (file && file.type.startsWith('image/')) setAvatarReview(file);
+                  }}
+                />
+              </label>
+              <p className="mt-2 text-xs text-muted">{avatarPreview ? 'Looking good!' : 'Optional. You can add one later.'}</p>
+              {avatarPreview && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAvatarFile(null);
+                    setAvatarPreview('');
+                  }}
+                  className="mt-1 text-xs text-muted underline underline-offset-2"
+                >
+                  Remove photo
+                </button>
+              )}
             </div>
-          )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {step === 1 && (
-              <>
-                <div className="flex flex-col items-center mb-2">
-                  <label className="relative h-20 w-20 rounded-full bg-mist border border-line flex items-center justify-center overflow-hidden cursor-pointer active:scale-95 transition-transform ripple">
-                    {avatarPreview ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={avatarPreview} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} className="text-muted">
-                        <circle cx="12" cy="8" r="4" />
-                        <path strokeLinecap="round" d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
-                      </svg>
-                    )}
-                    <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] font-medium text-center py-1">
-                      {avatarPreview ? 'Change' : 'Add photo'}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        setAvatarReview(file);
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
-                  {avatarPreview && (
-                    <button
-                      type="button"
-                      onClick={() => { setAvatarFile(null); setAvatarPreview(''); }}
-                      className="text-xs text-muted underline underline-offset-2 mt-2"
-                    >
-                      Skip for now
-                    </button>
-                  )}
-                  {!avatarPreview && (
-                    <p className="text-xs text-muted mt-2">Optional — you can add this later</p>
-                  )}
-                </div>
+            <FloatField
+              label="Headline"
+              value={shortBio}
+              onChange={(v) => setShortBio(v.slice(0, 150))}
+              maxLength={150}
+              showCounter
+              hint="A short line shown on your profile"
+            />
+            <FloatField
+              label={bioLabel}
+              value={bio}
+              onChange={setBio}
+              multiline
+              rows={3}
+              hint="Private. Helps CREET match you with the right deals and feed."
+            />
+            <FloatField label="City or area" value={location} onChange={setLocation} autoComplete="address-level2" />
 
-                <div>
-                  <label className="block text-sm font-medium text-fg/70 mb-1.5">Bio</label>
-                  <input
-                    type="text"
-                    value={shortBio}
-                    onChange={(e) => setShortBio(e.target.value.slice(0, 150))}
-                    placeholder="A short line that shows on your profile"
-                    className={inputClass}
-                  />
-                  <p className="text-xs text-muted mt-1.5">{shortBio.length}/150 · shown publicly</p>
-                </div>
+            <div>
+              <p className="mb-1.5 px-1 text-xs font-medium text-muted">Country</p>
+              <CountryPicker value={country} onChange={setCountry} />
+              {shown('country') ? <GroupError>{shown('country')}</GroupError> : <p className="mt-1.5 px-1 text-xs text-muted">This sets your currency and what shows in your feed.</p>}
+            </div>
+          </>
+        )}
 
-                <div>
-                  <label className="block text-sm font-medium text-fg/70 mb-1.5">{bioLabel}</label>
-                  <textarea
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    placeholder={bioPlaceholder}
-                    rows={3}
-                    className={`${inputClass} resize-none`}
-                  />
-                  <p className="text-xs text-muted mt-1.5">Not shown on your profile — helps CREET match you with the right deals and feed.</p>
-                </div>
+        {current === 'interests' && (
+          <>
+            <div className="flex flex-wrap gap-2">
+              {CATEGORIES.map((cat) => (
+                <Chip key={cat} selected={categories.includes(cat)} onClick={() => toggleCategory(cat)}>
+                  {cat}
+                </Chip>
+              ))}
+            </div>
+            <p className="px-1 text-xs text-muted">{categories.length === 0 ? 'Choose at least one' : `${categories.length} selected`}</p>
+            <GroupError>{shown('categories')}</GroupError>
+          </>
+        )}
 
-                <div>
-                  <label className="block text-sm font-medium text-fg/70 mb-1.5">Location</label>
-                  <input
-                    type="text"
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    placeholder="e.g. Lagos, Nigeria"
-                    className={inputClass}
-                  />
-                </div>
+        {current === 'freelancer-exp' && (
+          <>
+            <GroupLabel>How much experience do you have?</GroupLabel>
+            <div className="space-y-2.5" role="radiogroup">
+              {EXPERIENCE_LEVELS.map((lvl) => (
+                <OptionCard key={lvl} title={lvl} selected={experience === lvl} onClick={() => setExperience(lvl)} />
+              ))}
+            </div>
+            <GroupError>{shown('experience')}</GroupError>
 
-                <div>
-                  <label className="block text-sm font-medium text-fg/70 mb-1.5">Country *</label>
-                  <CountryPicker value={country} onChange={setCountry} />
-                  <p className="text-xs text-muted mt-1.5">This sets your currency and what shows in your feed.</p>
-                </div>
-              </>
+            <GroupLabel>Have you worked before?</GroupLabel>
+            <div className="space-y-2.5" role="radiogroup">
+              {PRIOR_WORK_OPTIONS.map((opt) => (
+                <OptionCard key={opt} title={opt} selected={priorWorkType === opt} onClick={() => setPriorWorkType(opt)} />
+              ))}
+            </div>
+            <GroupError>{shown('priorWorkType')}</GroupError>
+
+            {needsPriorWorkName && (
+              <FloatField
+                label={priorWorkType === 'Worked with freelance clients' ? 'Name a client or two' : 'Company name'}
+                value={priorWorkName}
+                onChange={setPriorWorkName}
+                error={shown('priorWorkName')}
+              />
             )}
+          </>
+        )}
 
-            {step === 2 && (
-              <div>
-                <label className="block text-sm font-medium text-fg/70 mb-2">{categoryLabel}</label>
-                <div className="flex flex-wrap gap-2">
-                  {CATEGORIES.map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => toggleCategory(cat)}
-                      className={`ripple px-3.5 py-2 rounded-full text-xs font-semibold active:scale-[0.95] transition-transform ${
-                        categories.includes(cat)
-                          ? 'bg-blue text-black'
-                          : 'ripple bg-mist border border-line/80 text-fg/70 card-elevated'
-                      }`}
-                    >
-                      {cat}
-                    </button>
+        {current === 'freelancer-id' && (
+          <>
+            <FloatField label="Full legal name" value={legalName} onChange={setLegalName} error={shown('legalName')} autoComplete="name" />
+            <FloatField label="Date of birth" type="date" floated value={dob} onChange={setDob} error={shown('dob')} autoComplete="bday" />
+            <FloatField label="Address" value={address} onChange={setAddress} error={shown('address')} autoComplete="street-address" hint="Street, city, state" />
+          </>
+        )}
+
+        {current === 'vendor-store' && (
+          <>
+            <GroupLabel>What kind of seller are you?</GroupLabel>
+            <div className="space-y-2.5" role="radiogroup">
+              {STORE_TYPES.map((t) => (
+                <OptionCard key={t} title={t} selected={storeType === t} onClick={() => setStoreType(t)} />
+              ))}
+            </div>
+            <GroupError>{shown('storeType')}</GroupError>
+
+            <GroupLabel>Do you ship nationwide?</GroupLabel>
+            <div className="space-y-2.5" role="radiogroup">
+              {SHIPPING_OPTIONS.map((o) => (
+                <OptionCard key={o.value} title={o.title} desc={o.desc} selected={shipsNationwide === o.value} onClick={() => setShipsNationwide(o.value)} />
+              ))}
+            </div>
+            <GroupError>{shown('shipsNationwide')}</GroupError>
+
+            <FloatField label="Business name" value={businessName} onChange={setBusinessName} error={shown('businessName')} hint="Your store or business name" />
+          </>
+        )}
+
+        {current === 'buyer-intent' && (
+          <>
+            <GroupLabel>I'm looking to...</GroupLabel>
+            <div className="space-y-2.5" role="radiogroup">
+              {BUYER_INTENTS.map((o) => (
+                <OptionCard key={o.value} title={o.title} desc={o.desc} selected={buyerIntent === o.value} onClick={() => setBuyerIntent(o.value)} />
+              ))}
+            </div>
+            <GroupError>{shown('buyerIntent')}</GroupError>
+
+            {buyerIntent === 'Freelancers' && (
+              <>
+                <GroupLabel>Who are you hiring for?</GroupLabel>
+                <div className="space-y-2.5" role="radiogroup">
+                  {BUYER_TYPES.map((o) => (
+                    <OptionCard key={o.value} title={o.title} desc={o.desc} selected={buyerFreelancerType === o.value} onClick={() => setBuyerFreelancerType(o.value)} />
                   ))}
                 </div>
-              </div>
-            )}
-
-            {step === 3 && user.role === 'freelancer' && (
-              <>
-                <div>
-                  <label className="block text-sm font-medium text-fg/70 mb-2">How much experience do you have? *</label>
-                  <div className="flex flex-wrap gap-2">
-                    {EXPERIENCE_LEVELS.map((lvl) => (
-                      <button
-                        key={lvl}
-                        type="button"
-                        onClick={() => setExperience(experience === lvl ? '' : lvl)}
-                        className={`ripple px-3.5 py-2 rounded-full text-xs font-semibold active:scale-[0.95] transition-transform ${
-                          experience === lvl ? 'bg-blue text-black' : 'ripple bg-mist border border-line/80 text-fg/70 card-elevated'
-                        }`}
-                      >
-                        {lvl}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-line">
-                  <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-3">A bit about you</p>
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-sm font-medium text-fg/70 mb-1.5">Full legal name *</label>
-                      <input
-                        type="text"
-                        value={legalName}
-                        onChange={(e) => setLegalName(e.target.value)}
-                        placeholder="Your full name"
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-fg/70 mb-1.5">Date of birth *</label>
-                      <input
-                        type="date"
-                        value={dob}
-                        onChange={(e) => setDob(e.target.value)}
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-fg/70 mb-1.5">Address *</label>
-                      <input
-                        type="text"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        placeholder="Street, city, state"
-                        className={inputClass}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-fg/70 mb-2">Have you worked before? *</label>
-                  <div className="flex flex-wrap gap-2">
-                    {PRIOR_WORK_OPTIONS.map((opt) => (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => setPriorWorkType(priorWorkType === opt ? '' : opt)}
-                        className={`ripple px-3.5 py-2 rounded-full text-xs font-semibold active:scale-[0.95] transition-transform ${
-                          priorWorkType === opt ? 'bg-blue text-black' : 'ripple bg-mist border border-line/80 text-fg/70 card-elevated'
-                        }`}
-                      >
-                        {opt}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {needsPriorWorkName() && (
-                  <div>
-                    <label className="block text-sm font-medium text-fg/70 mb-1.5">
-                      {priorWorkType === 'Worked with freelance clients' ? 'Name a client or two *' : 'Company name *'}
-                    </label>
-                    <input
-                      type="text"
-                      value={priorWorkName}
-                      onChange={(e) => setPriorWorkName(e.target.value)}
-                      placeholder={priorWorkType === 'Worked with freelance clients' ? 'e.g. Acme Ltd, Jane D.' : 'e.g. Acme Ltd'}
-                      className={inputClass}
-                    />
-                  </div>
-                )}
+                <GroupError>{shown('buyerFreelancerType')}</GroupError>
               </>
             )}
 
-            {step === 3 && user.role === 'vendor' && (
-              <>
-                <div>
-                  <label className="block text-sm font-medium text-fg/70 mb-2">What kind of seller are you? *</label>
-                  <div className="flex flex-wrap gap-2">
-                    {STORE_TYPES.map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => setStoreType(storeType === t ? '' : t)}
-                        className={`ripple px-3.5 py-2 rounded-full text-xs font-semibold active:scale-[0.95] transition-transform ${
-                          storeType === t ? 'bg-blue text-black' : 'ripple bg-mist border border-line/80 text-fg/70 card-elevated'
-                        }`}
-                      >
-                        {t}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-fg/70 mb-2">Do you ship nationwide? *</label>
-                  <div className="flex flex-wrap gap-2">
-                    {['Yes', 'No, local pickup/delivery only'].map((v) => (
-                      <button
-                        key={v}
-                        type="button"
-                        onClick={() => setShipsNationwide(shipsNationwide === v ? '' : v)}
-                        className={`ripple px-3.5 py-2 rounded-full text-xs font-semibold active:scale-[0.95] transition-transform ${
-                          shipsNationwide === v ? 'bg-blue text-black' : 'ripple bg-mist border border-line/80 text-fg/70 card-elevated'
-                        }`}
-                      >
-                        {v}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="pt-2 border-t border-line">
-                  <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-3">Business details</p>
-                  <div>
-                    <label className="block text-sm font-medium text-fg/70 mb-1.5">Business name *</label>
-                    <input
-                      type="text"
-                      value={businessName}
-                      onChange={(e) => setBusinessName(e.target.value)}
-                      placeholder="Your store or business name"
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
-              </>
-            )}
-
-            {step === 3 && user.role === 'buyer' && (
-              <>
-                <div>
-                  <label className="block text-sm font-medium text-fg/70 mb-2">Are you looking for freelancers or vendors? *</label>
-                  <div className="flex flex-wrap gap-2">
-                    {BUYER_INTENTS.map((v) => (
-                      <button
-                        key={v}
-                        type="button"
-                        onClick={() => setBuyerIntent(buyerIntent === v ? '' : v)}
-                        className={`ripple px-3.5 py-2 rounded-full text-xs font-semibold active:scale-[0.95] transition-transform ${
-                          buyerIntent === v ? 'bg-blue text-black' : 'ripple bg-mist border border-line/80 text-fg/70 card-elevated'
-                        }`}
-                      >
-                        {v}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {buyerIntent === 'Freelancers' && (
-                  <div>
-                    <label className="block text-sm font-medium text-fg/70 mb-2">Are you a recruiter or just looking for services? *</label>
-                    <div className="flex flex-wrap gap-2">
-                      {BUYER_FREELANCER_TYPES.map((v) => (
-                        <button
-                          key={v}
-                          type="button"
-                          onClick={() => setBuyerFreelancerType(buyerFreelancerType === v ? '' : v)}
-                          className={`ripple px-3.5 py-2 rounded-full text-xs font-semibold active:scale-[0.95] transition-transform ${
-                            buyerFreelancerType === v ? 'bg-blue text-black' : 'ripple bg-mist border border-line/80 text-fg/70 card-elevated'
-                          }`}
-                        >
-                          {v}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-sm font-medium text-fg/70 mb-2">What&apos;s your typical budget?</label>
-                  <div className="flex flex-wrap gap-2">
-                    {BUDGET_RANGES.map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => setBudgetRange(budgetRange === r ? '' : r)}
-                        className={`ripple px-3.5 py-2 rounded-full text-xs font-semibold active:scale-[0.95] transition-transform ${
-                          budgetRange === r ? 'bg-blue text-black' : 'ripple bg-mist border border-line/80 text-fg/70 card-elevated'
-                        }`}
-                      >
-                        {r}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </>
-            )}
-
-            <div className="flex gap-3 pt-1">
-              {step > 1 && (
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  className="flex-1 bg-paper border border-line active:scale-[0.98] transition-transform text-fg text-sm font-semibold rounded-lg py-3.5"
-                >
-                  Back
-                </button>
-              )}
-              {step < TOTAL_STEPS ? (
-                <button
-                  type="button"
-                  onClick={handleNext}
-                  className="flex-1 bg-blue active:scale-[0.98] transition-transform text-black text-sm font-semibold rounded-lg py-3.5"
-                >
-                  Next
-                </button>
-              ) : (
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="flex-1 bg-blue disabled:opacity-50 active:scale-[0.98] transition-transform text-black text-sm font-semibold rounded-lg py-3.5"
-                >
-                  Finish
-                </button>
-              )}
+            <GroupLabel hint="Optional">What's your typical budget?</GroupLabel>
+            <div className="flex flex-wrap gap-2">
+              {BUDGET_RANGES.map((r) => (
+                <Chip key={r} selected={budgetRange === r} onClick={() => setBudgetRange(budgetRange === r ? '' : r)}>
+                  {r}
+                </Chip>
+              ))}
             </div>
-          </form>
-        </div>
-      </div>
-    </main>
+          </>
+        )}
+      </FlowShell>
+    </form>
   );
 }
