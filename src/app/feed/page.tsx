@@ -1,11 +1,12 @@
 'use client';
 
 import { optimizeImg } from '@/lib/img';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  getNetworkFeed, createPost, deletePost, NetworkPost,
-  getWhoToFollow, SuggestedUser, uploadPostImage, uploadPostVideo, uploadPostFile,
+  getNetworkFeed, deletePost, NetworkPost,
+  getWhoToFollow, SuggestedUser,
   likePost, unlikePost, getPostComments, addPostComment, PostComment,
 } from '@/lib/network';
 import { useRequireAnyAuth } from '@/contexts/useRequireAnyAuth';
@@ -16,7 +17,6 @@ import BottomNav from '@/components/BottomNav';
 import NotificationBell from '@/components/NotificationBell';
 import EmptyState from '@/components/EmptyState';
 import FollowButton from '@/components/FollowButton';
-import ImagePreviewSheet from '@/components/ImagePreviewSheet';
 import ViewableImage from '@/components/ViewableImage';
 import FileAttachment from '@/components/FileAttachment';
 import { formatRelativeTime } from '@/lib/time';
@@ -207,48 +207,18 @@ export default function NetworkFeedPage() {
 
   const [posts, setPosts] = useState<NetworkPost[]>([]);
   const [loading, setLoading] = useState(true);
-  const [draft, setDraft] = useState(() => {
-    try {
-      return typeof window !== 'undefined' ? localStorage.getItem('creet_feed_draft') || '' : '';
-    } catch {
-      return '';
-    }
-  });
-  const [posting, setPosting] = useState(false);
   const [suggested, setSuggested] = useState<SuggestedUser[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [showSuggested, setShowSuggested] = useState(true);
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [videoFile, setVideoFile] = useState<File | null>(null);
-  const [videoPreview, setVideoPreview] = useState<string>('');
-  const [docFile, setDocFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string>('');
-  const [uploadingImage, setUploadingImage] = useState(false);
-  const [reviewFile, setReviewFile] = useState<File | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const videoInputRef = useRef<HTMLInputElement>(null);
-  const docInputRef = useRef<HTMLInputElement>(null);
-  const composerRef = useRef<HTMLTextAreaElement>(null);
+  const router = useRouter();
 
+  // the + button sends this event
   useEffect(() => {
-    try {
-      if (draft) localStorage.setItem('creet_feed_draft', draft);
-      else localStorage.removeItem('creet_feed_draft');
-    } catch {
-      // storage unavailable
-    }
-    if (!draft && composerRef.current) composerRef.current.style.height = 'auto';
-  }, [draft]);
-
-  useEffect(() => {
-    function focusComposer() {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      setTimeout(() => composerRef.current?.focus(), 250);
-    }
-    window.addEventListener('creet:compose', focusComposer);
-    return () => window.removeEventListener('creet:compose', focusComposer);
-  }, []);
+    const openComposer = () => router.push('/feed/new');
+    window.addEventListener('creet:compose', openComposer);
+    return () => window.removeEventListener('creet:compose', openComposer);
+  }, [router]);
 
   useEffect(() => {
     if (!user) return;
@@ -262,60 +232,6 @@ export default function NetworkFeedPage() {
     const timer = setTimeout(() => setShowSuggested(false), 60000);
     return () => clearTimeout(timer);
   }, [user]);
-
-  function handleImageSelected(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.type.startsWith('video/')) {
-      if (file.size > 30 * 1024 * 1024) { showToast('Video must be under 30MB', 'error'); return; }
-      setImageFile(null);
-      setImagePreview('');
-      setVideoFile(file);
-      setVideoPreview(URL.createObjectURL(file));
-      return;
-    }
-    if (!file.type.startsWith('image/')) { showToast('Please choose a photo or video', 'error'); return; }
-    if (file.size > 8 * 1024 * 1024) { showToast('Image must be under 8MB', 'error'); return; }
-    setVideoFile(null);
-    setVideoPreview('');
-    setReviewFile(file);
-  }
-
-  function handleDocSelected(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 15 * 1024 * 1024) {
-      showToast('File must be under 15MB', 'error');
-      return;
-    }
-    setDocFile(file);
-  }
-
-  async function handlePost() {
-    if (!draft.trim()) return;
-    setPosting(true);
-    try {
-      let imageUrl: string | undefined;
-      let videoUrl: string | undefined;
-      if (imageFile || videoFile || docFile) setUploadingImage(true);
-      if (imageFile) imageUrl = await uploadPostImage(imageFile);
-      if (videoFile) videoUrl = await uploadPostVideo(videoFile);
-      setUploadingImage(false);
-      let fileMeta: { url: string; name: string } | undefined;
-      if (docFile) fileMeta = await uploadPostFile(docFile);
-      const res = await createPost(draft.trim(), imageUrl, videoUrl, fileMeta);
-      setPosts((prev) => [res.post, ...prev]);
-      setDraft('');
-      setImageFile(null);
-      setImagePreview(''); setVideoFile(null); setVideoPreview(''); setDocFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not post', 'error');
-    } finally {
-      setPosting(false);
-      setUploadingImage(false);
-    }
-  }
 
   async function loadMore() {
     setLoadingMore(true);
@@ -361,92 +277,15 @@ export default function NetworkFeedPage() {
       </div>
 
       <div className="px-5 pb-5">
-        <div className="ripple card-elevated bg-mist border border-line rounded-2xl p-3.5">
-          <div className="flex items-start gap-3">
-            <Avatar avatar={user.avatar} name={user.full_name} size={36} />
-            <textarea
-              ref={composerRef}
-              value={draft}
-              onChange={(e) => {
-                setDraft(e.target.value.slice(0, 2000));
-                e.target.style.height = 'auto';
-                e.target.style.height = Math.min(e.target.scrollHeight, 220) + 'px';
-              }}
-              placeholder="Share an update, a project, or what you're looking for..."
-              rows={2}
-              className="flex-1 bg-transparent text-sm text-fg placeholder:text-fg/40 resize-none focus:outline-none"
-            />
-          </div>
-
-          {imagePreview && (
-            <div className="relative mt-2 ml-[44px] rounded-xl overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <button type="button" onClick={() => imageFile && setReviewFile(imageFile)} aria-label="Preview and edit photo" className="block w-full">
-                <img src={imagePreview} alt="" className="w-full max-h-64 object-cover" />
-              </button>
-              <span className="absolute bottom-2 left-2 rounded-full bg-black/70 px-2.5 py-1 text-[11px] text-white pointer-events-none">Tap to edit</span>
-              <button
-                onClick={() => { setImageFile(null); setImagePreview(''); }}
-                className="absolute top-2 right-2 h-7 w-7 rounded-full bg-black/70 text-white flex items-center justify-center"
-              >
-                ✕
-              </button>
-            </div>
-          )}
-
-          {videoPreview && (
-            <div className="relative mt-2 ml-[44px] rounded-xl overflow-hidden">
-              <video src={videoPreview} controls playsInline className="w-full max-h-64 bg-black" />
-              <button
-                onClick={() => { setVideoFile(null); setVideoPreview(''); }}
-                className="absolute top-2 right-2 h-7 w-7 rounded-full bg-black/70 text-white flex items-center justify-center"
-                aria-label="Remove video"
-              >
-                ✕
-              </button>
-            </div>
-          )}
-
-          {docFile && (
-            <div className="mt-2 ml-[44px] flex items-center gap-2 rounded-xl border border-line bg-black/40 px-3 py-2">
-              <span className="text-xs text-fg truncate flex-1">{docFile.name}</span>
-              <button type="button" onClick={() => setDocFile(null)} aria-label="Remove file" className="text-muted text-xs px-1">✕</button>
-            </div>
-          )}
-
-          <div className="flex items-center justify-between mt-2">
-            <div className="flex items-center gap-2">
-              <input ref={fileInputRef} type="file" accept="image/*" onChange={(e) => { handleImageSelected(e); e.target.value = ''; }} className="hidden" />
-              <input ref={videoInputRef} type="file" accept="video/mp4,video/webm,video/quicktime" onChange={(e) => { handleImageSelected(e); e.target.value = ''; }} className="hidden" />
-              <input ref={docInputRef} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" onChange={(e) => { handleDocSelected(e); e.target.value = ''; }} className="hidden" />
-              <button type="button" onClick={() => fileInputRef.current?.click()} aria-label="Add photo" title="Photo" className="ripple h-9 w-9 rounded-full bg-black/40 border border-line flex items-center justify-center text-muted active:scale-95 transition-transform">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-                  <rect x="3" y="5" width="18" height="14" rx="2" />
-                  <circle cx="8.5" cy="10.5" r="1.5" />
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 15l-5-5L5 19" />
-                </svg>
-              </button>
-              <button type="button" onClick={() => videoInputRef.current?.click()} aria-label="Add video" title="Video" className="ripple h-9 w-9 rounded-full bg-black/40 border border-line flex items-center justify-center text-muted active:scale-95 transition-transform">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="2" y="6" width="14" height="12" rx="2" />
-                  <path d="M16 10l6-3v10l-6-3" />
-                </svg>
-              </button>
-              <button type="button" onClick={() => docInputRef.current?.click()} aria-label="Attach file" title="File" className="ripple h-9 w-9 rounded-full bg-black/40 border border-line flex items-center justify-center text-muted active:scale-95 transition-transform">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 12.5l-8.5 8.5a5.5 5.5 0 01-7.8-7.8l9-9a3.7 3.7 0 015.2 5.2l-9 9a1.8 1.8 0 01-2.6-2.6l8.3-8.3" />
-                </svg>
-              </button>
-            </div>
-            <button
-              onClick={handlePost}
-              disabled={posting || !draft.trim()}
-              className="ripple btn-elevated bg-blue disabled:opacity-40 active:scale-[0.98] transition-transform text-black text-xs font-semibold rounded-full px-5 py-2"
-            >
-              {uploadingImage ? 'Uploading...' : posting ? 'Posting...' : 'Post'}
-            </button>
-          </div>
-        </div>
+        <Link href="/feed/new" className="ripple card-elevated bg-mist border border-line rounded-2xl p-3.5 flex items-center gap-3">
+          <Avatar avatar={user.avatar} name={user.full_name} size={36} />
+          <span className="flex-1 rounded-full border border-line bg-black/40 px-4 py-2.5 text-sm text-fg/40 truncate">Share an update...</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="text-muted shrink-0">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <circle cx="8.5" cy="10.5" r="1.5" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M21 15l-5-5L5 19" />
+          </svg>
+        </Link>
       </div>
 
       {showSuggested && suggested.length > 0 && (
@@ -470,19 +309,6 @@ export default function NetworkFeedPage() {
             ))}
           </div>
         </div>
-      )}
-
-      {reviewFile && (
-        <ImagePreviewSheet
-          file={reviewFile}
-          confirmLabel="Use photo"
-          onCancel={() => setReviewFile(null)}
-          onConfirm={(f) => {
-            setImageFile(f);
-            setImagePreview(URL.createObjectURL(f));
-            setReviewFile(null);
-          }}
-        />
       )}
 
       {loading && <FeedSkeleton />}
