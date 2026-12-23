@@ -7,6 +7,7 @@ import { useRequireAnyAuth } from '@/contexts/useRequireAnyAuth';
 import { useToast } from '@/contexts/ToastContext';
 import Avatar from '@/components/Avatar';
 import ImagePreviewSheet from '@/components/ImagePreviewSheet';
+import VideoEditSheet, { applyVideoEdit, VideoEdit } from '@/components/VideoEditSheet';
 
 const DRAFT_KEY = 'creet_feed_draft';
 
@@ -27,6 +28,8 @@ export default function NewPostPage() {
   const [imagePreview, setImagePreview] = useState('');
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState('');
+  const [videoEdit, setVideoEdit] = useState<VideoEdit | null>(null);
+  const [editingVideo, setEditingVideo] = useState(false);
   const [docFile, setDocFile] = useState<File | null>(null);
   const [reviewFile, setReviewFile] = useState<File | null>(null);
   const photoRef = useRef<HTMLInputElement>(null);
@@ -52,6 +55,8 @@ export default function NewPostPage() {
       setImagePreview('');
       setVideoFile(file);
       setVideoPreview(URL.createObjectURL(file));
+      setVideoEdit(null);
+      setEditingVideo(true);
       return;
     }
     if (!file.type.startsWith('image/')) { showToast('Please choose a photo or video', 'error'); return; }
@@ -74,7 +79,7 @@ export default function NewPostPage() {
     setPosting(true);
     try {
       const imageUrl = imageFile ? await uploadPostImage(imageFile) : undefined;
-      const videoUrl = videoFile ? await uploadPostVideo(videoFile) : undefined;
+      const videoUrl = videoFile ? applyVideoEdit(await uploadPostVideo(videoFile), videoEdit) : undefined;
       const fileMeta = docFile ? await uploadPostFile(docFile) : undefined;
       await createPost(draft.trim(), imageUrl, videoUrl, fileMeta);
       setDraft('');
@@ -134,6 +139,7 @@ export default function NewPostPage() {
       {videoPreview && (
         <div className="relative mx-5 mb-4 rounded-xl overflow-hidden">
           <video src={videoPreview} controls playsInline className="w-full max-h-80 bg-black" />
+          <button type="button" onClick={() => setEditingVideo(true)} className="absolute top-2 left-2 rounded-full bg-black/70 px-3 py-1.5 text-xs text-white">Edit{videoEdit && (videoEdit.start > 0 || videoEdit.end !== null) ? ' · trimmed' : ''}{videoEdit?.mute ? ' · muted' : ''}</button>
           <button type="button" onClick={() => { setVideoFile(null); setVideoPreview(''); }} aria-label="Remove video" className="absolute top-2 right-2 h-7 w-7 rounded-full bg-black/70 text-white">✕</button>
         </div>
       )}
@@ -152,6 +158,15 @@ export default function NewPostPage() {
       <button type="button" onClick={() => photoRef.current?.click()} className={option}>🖼️ Photo</button>
       <button type="button" onClick={() => videoRef.current?.click()} className={option}>🎥 Video</button>
       <button type="button" onClick={() => docRef.current?.click()} className={option}>📎 File</button>
+
+      {editingVideo && videoPreview && (
+        <VideoEditSheet
+          src={videoPreview}
+          initial={videoEdit}
+          onCancel={() => setEditingVideo(false)}
+          onConfirm={(edit) => { setVideoEdit(edit); setEditingVideo(false); }}
+        />
+      )}
 
       {reviewFile && (
         <ImagePreviewSheet
