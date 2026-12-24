@@ -1,15 +1,16 @@
 'use client';
 
 import { optimizeImg } from '@/lib/img';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { apiCall } from '@/lib/api';
 import CategoryPicker from '@/components/CategoryPicker';
-import { isCategory, isInCategory } from '@/lib/feedCategories';
+import { isCategory } from '@/lib/feedCategories';
 import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  getNetworkFeed, deletePost, NetworkPost,
+  deletePost, NetworkPost, NetworkFeedResponse,
   getWhoToFollow, SuggestedUser,
   likePost, unlikePost, getPostComments, addPostComment, PostComment,
 } from '@/lib/network';
@@ -227,14 +228,16 @@ export default function NetworkFeedPage() {
   const { user, loading: authLoading } = useRequireAnyAuth();
   const { showToast } = useToast();
 
-  const [posts, setPosts] = useCachedState<NetworkPost[]>('feed.posts', []);
-  const [loading, setLoading] = useState(() => !hasCache('feed.posts'));
   const [suggested, setSuggested] = useCachedState<SuggestedUser[]>('feed.suggested', []);
-  const [hasMore, setHasMore] = useCachedState('feed.more', false);
   const [tab, setTab] = useCachedState('feed.tab', 'all');
   const [chosen, setChosen] = useState<string[] | null>(null);
   const [picking, setPicking] = useState(false);
-  const loadFailed = useRef(false);
+  const active = chosen?.includes(tab) ? tab : 'all';
+  const key = `feed.posts.${active}`;
+  const [posts, setPosts] = useCachedState<NetworkPost[]>(key, []);
+  const [hasMore, setHasMore] = useCachedState(`feed.more.${active}`, false);
+  const [fetched, setFetched] = useState('');
+  const loading = !hasCache(key) && fetched !== key;
   const [loadingMore, setLoadingMore] = useState(false);
   const [showSuggested, setShowSuggested] = useState(true);
   const router = useRouter();
@@ -248,21 +251,30 @@ export default function NetworkFeedPage() {
   }, [router]);
 
   useEffect(() => {
-    if (!user) return;
-    getNetworkFeed({ limit: 30 })
+    if (!user || chosen === null) return;
+    fetchPosts(0)
       .then((res) => {
         const ids = new Set(res.posts.map((p) => p.id));
         setPosts((prev) => [...res.posts, ...prev.slice(30).filter((p) => !ids.has(p.id))]);
         setHasMore(res.posts.length >= 30);
       })
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => setFetched(key));
+  }, [user, chosen, active]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!user) return;
     getWhoToFollow(10)
       .then((res) => setSuggested(res.users))
       .catch(() => {});
     const timer = setTimeout(() => setShowSuggested(false), 60000);
     return () => clearTimeout(timer);
-  }, [user]);
+  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function fetchPosts(offset: number) {
+    const extra = active === 'all' ? '' : `&category=${encodeURIComponent(active)}`;
+    return apiCall<NetworkFeedResponse>(`/posts/feed?limit=30&offset=${offset}${extra}`);
+  }
 
   // the categories this person chose, kept on the phone
   useEffect(() => {
@@ -284,13 +296,7 @@ export default function NetworkFeedPage() {
     window.scrollTo({ top: 0 });
   }
 
-  const active = chosen?.includes(tab) ? tab : 'all';
-  const shown = posts.filter((p) => active === 'all' || isInCategory(`${p.content} ${p.file_name || ''}`, active));
-
-  // look further back when a category has only a few posts so far
-  useEffect(() => {
-    if (active !== 'all' && shown.length < 5 && hasMore && !loading && !loadingMore && !loadFailed.current && posts.length < 180) loadMore();
-  }, [active, shown.length, hasMore, loading, loadingMore]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = posts;
 
   function updatePost(id: number, patch: Partial<NetworkPost>) {
     setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
@@ -299,14 +305,13 @@ export default function NetworkFeedPage() {
   async function loadMore() {
     setLoadingMore(true);
     try {
-      const res = await getNetworkFeed({ limit: 30, offset: posts.length });
+      const res = await fetchPosts(posts.length);
       setPosts((prev) => {
         const seen = new Set(prev.map((p) => p.id));
         return [...prev, ...res.posts.filter((p) => !seen.has(p.id))];
       });
       setHasMore(res.posts.length >= 30);
     } catch {
-      loadFailed.current = true;
       showToast('Could not load more posts', 'error');
     } finally {
       setLoadingMore(false);
@@ -367,7 +372,7 @@ export default function NetworkFeedPage() {
           </div>
           <div className="flex overflow-x-auto scrollbar-hide">
             {['all', ...chosen].map((v) => (
-              <button key={v} type="button" onClick={() => { loadFailed.current = false; setTab(v); window.scrollTo({ top: 0 }); }} className={`flex flex-1 shrink-0 justify-center px-3 pt-2 text-[15px] font-semibold ${active === v ? 'text-fg' : 'text-muted'}`}>
+              <button key={v} type="button" onClick={() => { setTab(v); window.scrollTo({ top: 0 }); }} className={`flex flex-1 shrink-0 justify-center px-3 pt-2 text-[15px] font-semibold ${active === v ? 'text-fg' : 'text-muted'}`}>
                 <span className={`whitespace-nowrap border-b-[3px] pb-2.5 ${active === v ? 'border-fg' : 'border-transparent'}`}>{v === 'all' ? 'For you' : v}</span>
               </button>
             ))}
