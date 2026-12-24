@@ -73,6 +73,7 @@ export default function InboxPage() {
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [total, setTotal] = useCachedState('inbox.total', 0);
   const [loadingMore, setLoadingMore] = useState(false);
+  useEffect(() => { if (conversations.length) setLoading(false); }, [conversations.length]); // saved copy is enough
   const [supportHuman, setSupportHuman] = useCachedState('inbox.human', false);
 
   const load = useCallback(async (silent: boolean) => {

@@ -64,6 +64,7 @@ export default function ListingDetailPage() {
 
   const [listing, setListing] = useCachedState<Listing | null>(`listing.${params.id}`, null);
   const [loading, setLoading] = useState(() => !hasCache(`listing.${params.id}`));
+  useEffect(() => { if (listing) setLoading(false); }, [listing]); // saved copy is enough
   const [error, setError] = useState('');
   const [messaging, setMessaging] = useState(false);
   const [deleting, setDeleting] = useState(false);

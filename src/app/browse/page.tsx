@@ -346,6 +346,7 @@ export default function BrowsePage() {
   }, [search]);
   const [listings, setListings] = useCachedState<Listing[]>('browse.listings', []);
   const [loading, setLoading] = useState(() => !hasCache('browse.listings'));
+  useEffect(() => { if (listings.length) setLoading(false); }, [listings.length]); // saved copy is enough
   const [error, setError] = useState('');
   const [directory, setDirectory] = useCachedState<DirectoryProfile[]>('browse.directory', []);
   const [recommended, setRecommended] = useCachedState<Listing[]>('browse.recommended', []);

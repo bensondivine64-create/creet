@@ -47,6 +47,8 @@ export default function AdminEmailPage() {
     }
   }
 
+  const reach = (data as unknown as { reach?: { all: number; unverified: number; off: number } } | null)?.reach;
+
   async function sendAll() {
     const count = data?.audience[role] ?? 0;
     if (!(await confirmDialog({ title: `Email ${count} users?`, description: subject, confirmLabel: 'Send' }))) return;
@@ -62,6 +64,11 @@ export default function AdminEmailPage() {
     <AdminScreen title="Email users" subtitle={data ? `${data.left_today} emails left today` : undefined} back="/admin/more">
       <Chips value={role} onChange={setRole} options={[['', 'Everyone'], ['buyer', 'Buyers'], ['freelancer', 'Freelancers'], ['vendor', 'Vendors']]} />
       <p className="mb-3 text-xs text-muted">{data ? `${data.audience[role]} people will get this` : ''}</p>
+      {reach && (
+        <p className="mb-3 rounded-xl border border-line bg-mist px-4 py-3 text-xs leading-relaxed text-muted">
+          {reach.all} accounts in total. {reach.unverified} have not verified their email and {reach.off} turned announcements off. Suspended accounts are skipped too. You can send up to 70 emails a day.
+        </p>
+      )}
       <input value={subject} onChange={(e) => setSubject(e.target.value.slice(0, 150))} placeholder="Subject" className={`${field} mb-3`} />
       <textarea value={message} onChange={(e) => setMessage(e.target.value.slice(0, 5000))} rows={8} placeholder="Write your message..." className={`${field} resize-none`} />
       <div className="mt-4 grid grid-cols-2 gap-3">

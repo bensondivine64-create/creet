@@ -105,6 +105,17 @@ function VoiceNote({ m, avatar, name, mine }: { m: ChatMsg; avatar?: string | nu
   );
 }
 
+function Ticks({ m }: { m: ChatMsg }) {
+  if (m.state === 'sending') return <span aria-label="Sending">🕓</span>;
+  if (m.state === 'failed') return null;
+  return (
+    <svg width="17" height="11" viewBox="0 0 18 12" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round"
+      className={m.read ? 'text-sky-500' : ''} aria-label={m.read ? 'Read' : 'Sent'}>
+      <path d="M1 6.5l3.5 3.5L12 2M8 10l8-8" />
+    </svg>
+  );
+}
+
 function Bubble({ m, mine, avatar, name, label, onReply, onImage, onJump, onRetry }: {
   m: ChatMsg; mine: boolean; avatar?: string | null; name: string; label?: string;
   onReply: () => void; onImage: (url: string) => void; onJump: (id: number) => void; onRetry?: (id: number) => void;
@@ -141,11 +152,20 @@ function Bubble({ m, mine, avatar, name, label, onReply, onImage, onJump, onRetr
           </button>
         )}
         {m.audio_url && <VoiceNote m={m} mine={mine} avatar={avatar} name={name} />}
-        {!hideText && m.content && <p className="px-1 whitespace-pre-wrap break-words">{m.content}</p>}
-        <p className="px-1 text-right text-[10px] leading-4 opacity-50">
-          {bubbleTime(m.created_at)}
-          {mine && <span className="ml-1">{m.state === 'sending' ? '🕓' : m.state === 'failed' ? '' : '✓'}</span>}
-        </p>
+        {!hideText && m.content ? (
+          <p className="px-1 whitespace-pre-wrap break-words">
+            {m.content}
+            <span className="float-right ml-2 mt-1.5 flex items-center gap-1 text-[10px] leading-4">
+              <span className="opacity-50">{bubbleTime(m.created_at)}</span>
+              {mine && <Ticks m={m} />}
+            </span>
+          </p>
+        ) : (
+          <p className="flex items-center justify-end gap-1 px-1 text-[10px] leading-4">
+            <span className="opacity-50">{bubbleTime(m.created_at)}</span>
+            {mine && <Ticks m={m} />}
+          </p>
+        )}
         {m.state === 'failed' && (
           <button type="button" onClick={() => onRetry?.(m.id)} className="px-1 text-[12px] font-semibold text-red-500">Not sent · Tap to retry</button>
         )}

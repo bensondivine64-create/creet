@@ -11,6 +11,7 @@ export interface ChatMsg {
   audio_peaks?: string | null;
   created_at: string;
   state?: 'sending' | 'failed';
+  read?: boolean;
   reply?: { id: number; name: string; text: string } | null;
 }
 

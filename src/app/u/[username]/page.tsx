@@ -103,6 +103,7 @@ export default function PublicProfilePage() {
   const [loading, setLoading] = useState(() => !hasCache(`u.profile.${username}`));
   const [error, setError] = useState('');
   const [showReport, setShowReport] = useState(false);
+  useEffect(() => { if (profile) setLoading(false); }, [profile]); // saved copy is enough
   const { user: viewer } = useAuth();
   const { showToast } = useToast();
   const [connStatus, setConnStatus] = useCachedState<ConnectionStatus>(`u.connStatus.${username}`, 'none');
