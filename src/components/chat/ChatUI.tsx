@@ -74,7 +74,7 @@ function VoiceNote({ m, avatar, name, mine }: { m: ChatMsg; avatar?: string | nu
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
         onEnded={() => { setPlaying(false); setAt(0); }}
         onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)} />
-      <button type="button" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'} className="h-9 w-9 shrink-0 flex items-center justify-center text-white/80">
+      <button type="button" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'} className="h-9 w-9 shrink-0 flex items-center justify-center">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
           <path d={playing ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M7 4l13 8-13 8z'} />
         </svg>
@@ -88,17 +88,17 @@ function VoiceNote({ m, avatar, name, mine }: { m: ChatMsg; avatar?: string | nu
             setAt(t);
           }}>
           {bars.map((h, i) => (
-            <span key={i} className="flex-1 rounded-full" style={{ height: `${Math.max(12, h)}%`, background: i / bars.length < done ? '#53BDEB' : 'rgba(255,255,255,0.35)' }} />
+            <span key={i} className="flex-1 rounded-full" style={{ height: `${Math.max(12, h)}%`, background: 'currentColor', opacity: i / bars.length < done ? 1 : 0.3 }} />
           ))}
         </div>
-        <span className="text-[11px] text-white/55">{clock(playing || at ? at : total)}</span>
+        <span className="text-[11px] opacity-60">{clock(playing || at ? at : total)}</span>
       </div>
       {playing || at ? (
-        <button type="button" onClick={nextSpeed} className="h-10 w-10 shrink-0 rounded-full bg-black/30 text-[12px] font-bold text-white">{speed}×</button>
+        <button type="button" onClick={nextSpeed} className="h-10 w-10 shrink-0 rounded-full bg-black text-[12px] font-bold text-white">{speed}×</button>
       ) : (
         <span className="relative shrink-0">
           <Avatar avatar={avatar} name={name} size={40} />
-          <span className={`absolute -bottom-1 -left-1 ${mine ? 'text-white/70' : 'text-[#53BDEB]'}`}><Icon d={MIC} size={16} /></span>
+          <span className={`absolute -bottom-1 -left-1 `}><Icon d={MIC} size={16} /></span>
         </span>
       )}
     </div>
@@ -125,13 +125,13 @@ function Bubble({ m, mine, avatar, name, label, onReply, onImage, onJump }: {
       }}
       onTouchEnd={() => { if (dx > 50) onReply(); setDx(0); start.current = null; }}
       onContextMenu={(e) => { e.preventDefault(); onReply(); }}>
-      <div className={`max-w-[84%] rounded-2xl px-2.5 py-1.5 text-[15px] leading-snug text-white ${mine ? 'bg-[#134D37] rounded-tr-md' : 'bg-[#1F2C34] rounded-tl-md'}`}
+      <div className={`max-w-[84%] rounded-2xl px-2.5 py-1.5 text-[15px] leading-snug ${mine ? 'bg-blue text-black rounded-tr-md' : 'bg-mist text-fg rounded-tl-md'}`}
         style={{ transform: `translateX(${dx}px)`, transition: dx ? 'none' : 'transform .2s' }}>
-        {label && <p className="px-0.5 pb-0.5 text-[12px] font-semibold text-[#53BDEB]">{label}</p>}
+        {label && <p className="px-0.5 pb-0.5 text-[12px] font-semibold opacity-60">{label}</p>}
         {m.reply && (
-          <button type="button" onClick={() => onJump(m.reply!.id)} className="mb-1 block w-full rounded-lg border-l-4 border-[#22C55E] bg-black/25 px-2.5 py-1.5 text-left">
-            <span className="block text-[12px] font-semibold text-[#4ADE80]">{m.reply.name}</span>
-            <span className="line-clamp-3 text-[13px] text-white/60 whitespace-pre-wrap">{m.reply.text}</span>
+          <button type="button" onClick={() => onJump(m.reply!.id)} className="mb-1 block w-full rounded-lg border-l-4 border-current bg-neutral-500/15 px-2.5 py-1.5 text-left">
+            <span className="block text-[12px] font-semibold">{m.reply.name}</span>
+            <span className="line-clamp-3 text-[13px] opacity-60 whitespace-pre-wrap">{m.reply.text}</span>
           </button>
         )}
         {m.image_url && (
@@ -142,7 +142,7 @@ function Bubble({ m, mine, avatar, name, label, onReply, onImage, onJump }: {
         )}
         {m.audio_url && <VoiceNote m={m} mine={mine} avatar={avatar} name={name} />}
         {!hideText && m.content && <p className="px-1 whitespace-pre-wrap break-words">{m.content}</p>}
-        <p className="px-1 text-right text-[10px] leading-4 text-white/45">{bubbleTime(m.created_at)}</p>
+        <p className="px-1 text-right text-[10px] leading-4 opacity-50">{bubbleTime(m.created_at)}</p>
       </div>
     </div>
   );
@@ -179,7 +179,7 @@ export function MessageList({ messages, isMine, who, onReply, empty, footer }: {
 
   let day = '';
   return (
-    <div ref={box} className="flex-1 min-h-0 overflow-y-auto bg-[#0B141A] px-3 py-3">
+    <div ref={box} className="flex-1 min-h-0 overflow-y-auto bg-black px-3 py-3">
       {messages.length === 0 && empty}
       {messages.map((m) => {
         const d = dayLabel(m.created_at);
@@ -188,9 +188,9 @@ export function MessageList({ messages, isMine, who, onReply, empty, footer }: {
         const w = who(m);
         return (
           <div key={m.id} className="mt-1.5">
-            {newDay && <p className="my-3 text-center"><span className="rounded-lg bg-[#1F2C34] px-3 py-1 text-[11px] text-white/60">{d}</span></p>}
+            {newDay && <p className="my-3 text-center"><span className="rounded-lg bg-mist px-3 py-1 text-[11px] text-white/60">{d}</span></p>}
             {m.sender_type === 'system' ? (
-              <p className="my-3 text-center"><span className="inline-block max-w-[85%] rounded-xl bg-[#1F2C34] px-4 py-2 text-[12px] text-white/70">{m.content}</span></p>
+              <p className="my-3 text-center"><span className="inline-block max-w-[85%] rounded-xl bg-mist px-4 py-2 text-[12px] text-white/70">{m.content}</span></p>
             ) : (
               <Bubble m={m} mine={isMine(m)} name={w.name} avatar={w.avatar} label={w.label} onReply={() => onReply(m)} onImage={setImage} onJump={jump} />
             )}
@@ -327,14 +327,14 @@ export function Composer({ onSend, reply, onCancelReply, placeholder = 'Message'
     setPhoto(f);
   }
 
-  const round = 'h-12 w-12 shrink-0 rounded-full bg-[#22C55E] text-black flex items-center justify-center active:scale-95 disabled:opacity-50';
+  const round = 'h-12 w-12 shrink-0 rounded-full bg-blue text-black flex items-center justify-center active:scale-95 disabled:opacity-50';
 
   return (
-    <div className="shrink-0 bg-[#0B141A] px-2 pt-1.5" style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom))' }}>
+    <div className="shrink-0 bg-black px-2 pt-1.5" style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom))' }}>
       {reply && (
-        <div className="mb-1.5 flex items-start gap-2 rounded-xl border-l-4 border-[#22C55E] bg-[#1F2C34] px-3 py-2">
+        <div className="mb-1.5 flex items-start gap-2 rounded-xl border-l-4 border-white bg-mist px-3 py-2">
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-semibold text-[#4ADE80]">{reply.name}</p>
+            <p className="text-[12px] font-semibold text-fg">{reply.name}</p>
             <p className="line-clamp-2 text-[13px] text-white/60">{reply.text}</p>
           </div>
           <button type="button" onClick={onCancelReply} aria-label="Cancel reply" className="text-white/60 px-1">✕</button>
@@ -342,10 +342,10 @@ export function Composer({ onSend, reply, onCancelReply, placeholder = 'Message'
       )}
       {recording ? (
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => finish(false)} aria-label="Delete recording" className="h-12 w-12 shrink-0 rounded-full bg-[#1F2C34] text-red-400 flex items-center justify-center">
+          <button type="button" onClick={() => finish(false)} aria-label="Delete recording" className="h-12 w-12 shrink-0 rounded-full bg-mist text-red-400 flex items-center justify-center">
             <Icon d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
           </button>
-          <div className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-full bg-[#1F2C34] px-4">
+          <div className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-full bg-mist px-4">
             <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-red-500" />
             <span className="shrink-0 text-sm text-white tabular-nums">{clock(seconds)}</span>
             <div className="flex h-6 flex-1 items-center justify-end gap-[2px] overflow-hidden">
@@ -356,13 +356,13 @@ export function Composer({ onSend, reply, onCancelReply, placeholder = 'Message'
         </div>
       ) : (
         <div className="flex items-end gap-2">
-          <div className="flex min-h-12 min-w-0 flex-1 items-end rounded-3xl bg-[#1F2C34] px-1.5 text-white/55">
+          <div className="flex min-h-12 min-w-0 flex-1 items-end rounded-3xl bg-mist px-1.5 text-white/55">
             <button type="button" onClick={() => setEmoji((v) => !v)} aria-label="Emoji" className="h-12 w-10 shrink-0 flex items-center justify-center">
               <Icon d="M12 21a9 9 0 100-18 9 9 0 000 18zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />
             </button>
             <textarea value={text} rows={Math.min(5, text.split('\n').length)} placeholder={placeholder}
               onChange={(e) => setText(e.target.value)} onFocus={() => setEmoji(false)}
-              className="min-w-0 flex-1 resize-none bg-transparent py-3 text-[16px] leading-6 text-white placeholder:text-white/45 focus:outline-none" />
+              className="min-w-0 flex-1 resize-none scrollbar-hide placeholder:whitespace-nowrap bg-transparent py-3 text-[16px] leading-6 text-white placeholder:text-white/45 focus:outline-none" />
             <button type="button" onClick={() => gallery.current?.click()} aria-label="Attach photo" className="h-12 w-10 shrink-0 flex items-center justify-center">
               <Icon d="M21 11l-8.5 8.5a5 5 0 01-7-7L14 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L15 7" />
             </button>

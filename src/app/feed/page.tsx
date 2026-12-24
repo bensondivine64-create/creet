@@ -159,7 +159,7 @@ function PostCard({ post, isMine, onDelete, onPlay, onChange }: { post: NetworkP
         </div>
 
         {post.content && <p className={`mt-0.5 whitespace-pre-wrap break-words text-[15px] leading-[1.4] text-fg/90 ${long && !expanded ? 'line-clamp-6' : ''}`}>{post.content}</p>}
-        {long && !expanded && <button type="button" onClick={() => setExpanded(true)} className="text-[15px] text-[#1D9BF0]">Show more</button>}
+        {long && !expanded && <button type="button" onClick={() => setExpanded(true)} className="text-[15px] font-semibold text-fg underline">Show more</button>}
 
         {post.image_url && (
           <div className="mt-2.5 overflow-hidden rounded-2xl border border-line">

@@ -88,8 +88,8 @@ export default function SupportPage() {
       : { name: 'CREET Support', label: m.sender_type === 'agent' ? 'CREET Support (Human)' : 'CREET AI' };
 
   return (
-    <main className="flex h-[100dvh] flex-col bg-[#0B141A]">
-      <div className="shrink-0 bg-[#1F2C34] safe-top">
+    <main className="flex h-[100dvh] flex-col bg-black">
+      <div className="shrink-0 bg-black border-b border-line safe-top">
         <div className="flex items-center gap-3 px-3 py-2.5">
           <Link href="/inbox" aria-label="Back" className="h-9 w-9 flex items-center justify-center text-xl text-white">←</Link>
           <span className={`h-10 w-10 shrink-0 rounded-full flex items-center justify-center font-display font-bold text-black ${human ? 'bg-green-500' : 'bg-blue'}`}>C</span>
@@ -113,11 +113,11 @@ export default function SupportPage() {
             ? <p className="mt-3 text-center text-[11px] text-white/45">Waiting for a human agent to respond...</p> : null
         } />
       {data && saved.length === 0 && !pending && (
-        <div className="flex gap-2 overflow-x-auto bg-[#0B141A] px-3 pb-2 scrollbar-hide">
+        <div className="flex gap-2 overflow-x-auto bg-black px-3 pb-2 scrollbar-hide">
           {QUICK.map((q) => <button key={q} type="button" onClick={() => quick(q)} className="shrink-0 rounded-full border border-line px-3.5 py-2 text-xs text-white/80">{q}</button>)}
         </div>
       )}
-      <Composer onSend={send} reply={reply} onCancelReply={() => setReply(null)} placeholder="Message CREET Support" />
+      <Composer onSend={send} reply={reply} onCancelReply={() => setReply(null)} placeholder="Message" />
     </main>
   );
 }

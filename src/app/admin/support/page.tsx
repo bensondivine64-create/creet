@@ -54,8 +54,8 @@ function Thread({ id, onBack }: { id: number; onBack: () => void }) {
     m.sender_type === 'user' ? { name: data?.name || 'User' } : { name: 'CREET Support', label: m.sender_type === 'ai' ? 'CREET AI' : undefined };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#0B141A]">
-      <div className="shrink-0 bg-[#1F2C34] safe-top">
+    <div className="fixed inset-0 z-50 flex flex-col bg-black">
+      <div className="shrink-0 bg-black border-b border-line safe-top">
         <div className="flex items-center gap-3 px-3 py-2.5">
           <button type="button" onClick={onBack} aria-label="Back" className="h-9 w-9 text-xl text-white">←</button>
           <div className="min-w-0 flex-1">

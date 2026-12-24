@@ -116,7 +116,7 @@ export default function NotificationsPage() {
           const icon = ICONS[kind];
           return (
             <div key={n.id} role="button" tabIndex={0} onClick={() => open(n, actor)}
-              className={`flex cursor-pointer gap-3 border-b border-line px-4 py-3 active:bg-white/5 ${n.read ? '' : 'bg-[#1D9BF0]/10'}`}>
+              className={`flex cursor-pointer gap-3 border-b border-line px-4 py-3 active:bg-white/5 ${n.read ? '' : 'bg-white/5'}`}>
               <div className="flex w-9 shrink-0 justify-end pt-1">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill={icon.color}><path d={icon.d} /></svg>
               </div>
