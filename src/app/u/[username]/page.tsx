@@ -1,5 +1,7 @@
 'use client';
 
+import ListingCover from '@/components/ListingCover';
+import { postJson } from '@/lib/chat';
 import { hasCache, useCachedState } from '@/lib/pageCache';
 import { optimizeImg } from '@/lib/img';
 import { useEffect, useState } from 'react';
@@ -129,6 +131,24 @@ export default function PublicProfilePage() {
     }).catch(() => {});
   }, [profile, viewer]);
 
+  const [chatOpening, setChatOpening] = useState(false);
+
+  async function openChat() {
+    if (!profile) return;
+    if (!viewer) {
+      router.push('/login');
+      return;
+    }
+    setChatOpening(true);
+    try {
+      const res = (await postJson('/chat/start', { username: profile.username })) as { conversation_id: number };
+      router.push(`/inbox/${res.conversation_id}`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not open chat', 'error');
+      setChatOpening(false);
+    }
+  }
+
   async function handleConnect() {
     if (!profile) return;
     setConnLoading(true);
@@ -256,9 +276,21 @@ export default function PublicProfilePage() {
                 <span className="text-muted">connection{profile.connection_count === 1 ? '' : 's'}</span>
               </div>
 
-              {viewer && !isOwnProfile && profile.verified_badge && (
-                <FollowButton userId={profile.id} />
-              )}
+              <div className="flex items-center gap-2">
+                {!isOwnProfile && !iBlockedThem && !theyBlockedMe && (
+                  <button
+                    type="button"
+                    onClick={openChat}
+                    disabled={chatOpening}
+                    className="ripple text-sm font-semibold rounded-full border border-line text-fg px-5 py-2 active:scale-[0.96] transition-transform disabled:opacity-60"
+                  >
+                    {chatOpening ? 'Opening...' : 'Message'}
+                  </button>
+                )}
+                {viewer && !isOwnProfile && profile.verified_badge && (
+                  <FollowButton userId={profile.id} />
+                )}
+              </div>
             </div>
           </div>
 
@@ -348,10 +380,11 @@ export default function PublicProfilePage() {
                     href={`/listing/${item.id}`}
                     className="block ripple card-elevated bg-mist border border-line rounded-2xl overflow-hidden shadow-lg shadow-black/30 active:scale-[0.98] transition-transform"
                   >
-                    <div className="aspect-video bg-line/20 overflow-hidden">
-                      {item.images && item.images.length > 0 && (
-                        // eslint-disable-next-line @next/next/no-img-element
+                    <div className="relative aspect-video bg-line/20 overflow-hidden">
+                      {item.images && item.images.length > 0 ? (
                         <img src={optimizeImg(item.images[0], 640)} alt={item.title} className="h-full w-full object-cover" loading="lazy" decoding="async" />
+                      ) : (
+                        <ListingCover id={item.id} label={item.title} />
                       )}
                     </div>
                     <div className="p-3">

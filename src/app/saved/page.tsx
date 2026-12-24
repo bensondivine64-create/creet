@@ -1,5 +1,6 @@
 'use client';
 
+import ListingCover from '@/components/ListingCover';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getSaved, removeSaved, SavedItem } from '@/lib/saved';
@@ -45,10 +46,12 @@ export default function SavedPage() {
           {items.map((it) => (
             <div key={it.id} className="relative card-elevated bg-mist border border-line rounded-2xl overflow-hidden">
               <Link href={`/listing/${it.id}`} className="block active:opacity-80 transition-opacity">
-                <div className="aspect-video bg-line/20 overflow-hidden">
-                  {it.image && (
+                <div className="relative aspect-video bg-line/20 overflow-hidden">
+                  {it.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={optimizeImg(it.image, 400)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
+                  ) : (
+                    <ListingCover id={it.id} label={it.title} small />
                   )}
                 </div>
                 <div className="p-3">

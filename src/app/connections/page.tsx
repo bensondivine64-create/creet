@@ -1,5 +1,6 @@
 'use client';
 
+import ListingCover from '@/components/ListingCover';
 import { hasCache, useCachedState } from '@/lib/pageCache';
 import { optimizeImg } from '@/lib/img';
 import { useEffect, useState } from 'react';
@@ -242,10 +243,14 @@ export default function ConnectionsPage() {
                     href={`/listing/${item.id}`}
                     className="block ripple card-elevated bg-mist border border-line rounded-2xl overflow-hidden shadow-lg shadow-black/30 active:scale-[0.98] transition-transform"
                   >
-                    {item.images && item.images.length > 0 && (
+                    {item.images && item.images.length > 0 ? (
                       <div className="aspect-video overflow-hidden">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={optimizeImg(item.images[0], 640)} alt={item.title} className="h-full w-full object-cover" loading="lazy" decoding="async" />
+                      </div>
+                    ) : (
+                      <div className="relative aspect-video overflow-hidden">
+                        <ListingCover id={item.id} label={item.title + ' ' + item.category} />
                       </div>
                     )}
                     <div className="p-3">

@@ -1,5 +1,6 @@
 'use client';
 
+import ListingCover from '@/components/ListingCover';
 import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -201,10 +202,19 @@ export default function ListingDetailPage() {
 
       {!error && listing && (
         <div className="max-w-2xl mx-auto w-full px-5 py-8 flex-1">
-          {listing.images && listing.images.length > 0 && (
+          {listing.images && listing.images.length > 0 ? (
             <div className="relative aspect-[4/3] rounded-2xl overflow-hidden mb-6">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={listing.images[0]} alt={listing.title} className="h-full w-full object-cover" loading="lazy" decoding="async" />
+              {outOfStock && (
+                <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                  <span className="text-white text-sm font-semibold tracking-wide uppercase">Out of stock</span>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="relative aspect-[4/3] rounded-2xl overflow-hidden mb-6">
+              <ListingCover id={listing.id} label={listing.title + ' ' + listing.category} />
               {outOfStock && (
                 <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
                   <span className="text-white text-sm font-semibold tracking-wide uppercase">Out of stock</span>

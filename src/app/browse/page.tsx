@@ -1,5 +1,6 @@
 'use client';
 
+import ListingCover from '@/components/ListingCover';
 import { hasCache, useCachedState } from '@/lib/pageCache';
 import { optimizeImg } from '@/lib/img';
 import { useEffect, useMemo, useState } from 'react';
@@ -11,7 +12,6 @@ import { CATEGORY_GRADIENTS } from '@/lib/categoryColors';
 import BottomNav from '@/components/BottomNav';
 import TileArt from '@/components/TileArt';
 import RecentSearches from '@/components/RecentSearches';
-import RecentlyViewed from '@/components/RecentlyViewed';
 import SavedListings from '@/components/SavedListings';
 import NotificationBell from '@/components/NotificationBell';
 import EmptyState from '@/components/EmptyState';
@@ -233,10 +233,14 @@ function ListingCard({ item }: { item: Listing }) {
       href={`/listing/${item.id}`}
       className="shrink-0 snap-start w-48 ripple card-elevated bg-mist border border-line rounded-2xl overflow-hidden shadow-lg shadow-black/30 active:scale-[0.97] transition-transform"
     >
-      {item.images && item.images.length > 0 && (
+      {item.images && item.images.length > 0 ? (
         <div className="relative aspect-video overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={optimizeImg(item.images[0], 640)} alt={item.title} className="h-full w-full object-cover"  loading="lazy" decoding="async" />
+        </div>
+      ) : (
+        <div className="relative aspect-video overflow-hidden">
+          <ListingCover id={item.id} label={item.title + ' ' + item.category} />
         </div>
       )}
       <div className="p-3">
@@ -420,12 +424,8 @@ export default function BrowsePage() {
     return () => { ignore = true; };
   }, [hasSetDefault, tab, user]);
 
-  const featured = useMemo(
-    () => [...listings].slice(0, 4),
-    [listings]
-  );
-  const featuredIds = useMemo(() => new Set(featured.map((f) => f.id)), [featured]);
-  const rest = useMemo(() => listings.filter((l) => !featuredIds.has(l.id)), [listings, featuredIds]);
+  // personal picks when there are any, otherwise the newest listings
+  const forYou = recommended.length > 0 ? recommended : listings.slice(0, 6);
 
   const directoryRole = directoryRoleForTab(user?.role, tab);
   const directoryLabel = directoryRole === 'freelancer' ? 'Popular freelancers' : 'Popular vendors';
@@ -496,9 +496,9 @@ export default function BrowsePage() {
         ))}
       </div>
 
-      {recommended.length > 0 && (
+      {!search && forYou.length > 0 && (
         <ScrollRow title="Recommended for you" seeAllHref="/search">
-          {recommended.map((item) => (
+          {forYou.map((item) => (
             <ListingCard key={item.id} item={item} />
           ))}
         </ScrollRow>
@@ -508,17 +508,7 @@ export default function BrowsePage() {
 
       <SavedListings />
 
-      <RecentlyViewed />
-
       <AdCarousel />
-
-      {!loading && !error && featured.length > 0 && (
-        <ScrollRow title="Featured" seeAllHref="/search">
-          {featured.map((item) => (
-            <ListingCard key={item.id} item={item} />
-          ))}
-        </ScrollRow>
-      )}
 
       {THEMES.filter((theme) => {
         if (!theme.kinds.includes(tab)) return false;
@@ -566,25 +556,23 @@ export default function BrowsePage() {
           />
         )}
 
-        {!loading && !error && listings.length > 0 && rest.length === 0 && (
-          <p className="text-center text-xs text-muted py-6">
-            All caught up — every {kindLabel(tab)} is already in Featured above.
-          </p>
-        )}
-
-        {!loading && !error && rest.length > 0 && (
+        {!loading && !error && listings.length > 0 && (
           <>
             <div className="grid grid-cols-2 gap-3">
-              {rest.map((item) => (
+              {listings.map((item) => (
                 <div
                   key={item.id}
                   className="ripple card-elevated bg-mist border border-line rounded-2xl overflow-hidden shadow-lg shadow-black/30"
                 >
                   <Link href={`/listing/${item.id}`} className="block active:scale-[0.98] transition-transform">
-                    {item.images && item.images.length > 0 && (
+                    {item.images && item.images.length > 0 ? (
                       <div className="relative aspect-video overflow-hidden">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={optimizeImg(item.images[0], 640)} alt={item.title} className="h-full w-full object-cover"  loading="lazy" decoding="async" />
+                      </div>
+                    ) : (
+                      <div className="relative aspect-video overflow-hidden">
+                        <ListingCover id={item.id} label={item.title + ' ' + item.category} />
                       </div>
                     )}
                   </Link>
@@ -616,7 +604,7 @@ export default function BrowsePage() {
               ))}
             </div>
 
-            {rest.length < 4 && (
+            {listings.length < 4 && (
               <p className="text-center text-xs text-muted mt-6">
                 More {kindLabel(tab)} joining soon.
               </p>

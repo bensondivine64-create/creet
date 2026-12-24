@@ -1,5 +1,6 @@
 'use client';
 
+import ListingCover from '@/components/ListingCover';
 import { hasCache, useCachedState } from '@/lib/pageCache';
 import { optimizeImg } from '@/lib/img';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -8,7 +9,6 @@ import { useSearchParams } from 'next/navigation';
 import { getListings } from '@/lib/listings';
 import { Listing, ListingKind } from '@/types/listing';
 import { CATEGORIES } from '@/lib/categories';
-import { CATEGORY_GRADIENTS } from '@/lib/categoryColors';
 import BottomNav from '@/components/BottomNav';
 import EmptyState from '@/components/EmptyState';
 import VerifiedBadge from '@/components/VerifiedBadge';
@@ -239,11 +239,8 @@ function SearchPageInner() {
                     <img src={optimizeImg(item.images[0], 400)} alt={item.title} className="h-full w-full object-cover"  loading="lazy" decoding="async" />
                   </div>
                 ) : (
-                  <div
-                    className="w-28 h-28 shrink-0 relative flex items-center justify-center p-2"
-                    style={{ backgroundImage: CATEGORY_GRADIENTS[item.category] || CATEGORY_GRADIENTS['Other'] }}
-                  >
-                    <span className="text-white/90 text-[11px] font-semibold text-center leading-tight">{item.category}</span>
+                  <div className="w-28 h-28 shrink-0 relative">
+                    <ListingCover id={item.id} label={item.title + ' ' + item.category} />
                   </div>
                 )}
                 <div className="flex-1 min-w-0 py-2.5 pr-3 flex flex-col justify-between">

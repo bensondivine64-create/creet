@@ -44,7 +44,21 @@ export default function SupportPage() {
     } else {
       setPending({ id: -1, sender_type: 'user', content: out.text || '', created_at: new Date().toISOString() });
       try {
-        await postJson('/support/message', { message: out.text, reply_to: out.replyTo });
+        const res = (await postJson('/support/message', { message: out.text, reply_to: out.replyTo })) as { status: string; reply: string | null };
+        const now = new Date().toISOString();
+        // show the answer straight away, then tidy up in the background
+        setData((d) => d && {
+          status: res.status,
+          ticket_id: d.ticket_id,
+          messages: [
+            ...d.messages,
+            { id: -Date.now(), sender_type: 'user', content: out.text || '', created_at: now },
+            ...(res.reply ? [{ id: -Date.now() - 1, sender_type: res.status === 'human' ? 'system' as const : 'ai' as const, content: res.reply, created_at: now }] : []),
+          ],
+        });
+        setPending(null);
+        load().catch(() => {});
+        return;
       } catch (err) {
         setPending(null);
         throw err;
@@ -108,7 +122,11 @@ export default function SupportPage() {
         onReply={(m) => { if (m.id > 0) setReply({ id: m.id, name: m.sender_type === 'user' ? 'You' : who(m).name, text: m.audio_url ? '🎤 Voice message' : m.content }); }}
         empty={data ? <p className="py-10 text-center text-sm text-white/50">Hi, I&apos;m CREET Support. Ask me anything.</p> : <p className="py-10 text-center text-sm text-white/40">Loading...</p>}
         footer={
-          pending ? <p className="mt-3 text-xs text-white/40">Sending...</p>
+          pending ? (
+            <div className="typing-dots mt-2 flex w-fit items-center gap-1.5 rounded-2xl bg-mist px-4 py-3.5" aria-label="Typing">
+              {[0, 150, 300].map((d) => <span key={d} className="h-2 w-2 animate-bounce rounded-full bg-fg/60" style={{ animationDelay: `${d}ms` }} />)}
+            </div>
+          )
           : human && saved.length > 0 && saved[saved.length - 1].sender_type !== 'agent'
             ? <p className="mt-3 text-center text-[11px] text-white/45">Waiting for a human agent to respond...</p> : null
         } />

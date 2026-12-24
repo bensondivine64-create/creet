@@ -1,5 +1,6 @@
 'use client';
 
+import ListingCover from '@/components/ListingCover';
 import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -111,10 +112,14 @@ export default function BuyerDashboard() {
                   href={`/listing/${item.id}`}
                   className="flex items-center gap-3 ripple card-elevated bg-mist border border-line rounded-2xl p-4 active:scale-[0.98] transition-transform"
                 >
-                  {item.images && item.images.length > 0 && (
+                  {item.images && item.images.length > 0 ? (
                     <div className="h-14 w-14 rounded-xl shrink-0 overflow-hidden">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={item.images[0]} alt={item.title} className="h-full w-full object-cover" />
+                    </div>
+                  ) : (
+                    <div className="relative h-14 w-14 rounded-xl shrink-0 overflow-hidden">
+                      <ListingCover id={item.id} label={item.title + ' ' + item.category} small />
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
