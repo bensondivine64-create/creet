@@ -7,6 +7,7 @@ import { getAdminListings, deleteListingAdmin } from '@/lib/admin';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { useToast } from '@/contexts/ToastContext';
 import { Listing } from '@/types/listing';
+import { AdminScreen, Chips, Search, Empty } from '@/components/AdminUI';
 
 export default function AdminListingsPage() {
   const { user, loading } = useRequireAdmin();
@@ -15,77 +16,55 @@ export default function AdminListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState('');
-  const [listLoading, setListLoading] = useState(true);
+  const [busy, setBusy] = useState(true);
 
   useEffect(() => {
     if (!user) return;
-    setListLoading(true);
-    getAdminListings({ search, kind })
-      .then((res) => setListings(res.listings))
-      .catch(() => setListings([]))
-      .finally(() => setListLoading(false));
+    const timer = setTimeout(() => {
+      setBusy(true);
+      getAdminListings({ search, kind })
+        .then((r) => setListings(r.listings))
+        .catch(() => showToast('Could not load listings', 'error'))
+        .finally(() => setBusy(false));
+    }, 300);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, search, kind]);
 
-  async function handleDelete(id: number) {
-    const ok = await confirmDialog({
-      title: 'Remove this listing?',
-      description: 'This cannot be undone.',
-      confirmLabel: 'Remove',
-      danger: true,
-    });
-    if (!ok) return;
-    await deleteListingAdmin(id);
-    setListings((prev) => prev.filter((l) => l.id !== id));
-    showToast('Listing removed', 'success');
+  async function remove(id: number) {
+    if (!(await confirmDialog({ title: 'Remove this listing?', description: 'This cannot be undone.', confirmLabel: 'Remove', danger: true }))) return;
+    try {
+      await deleteListingAdmin(id);
+      setListings((prev) => prev.filter((l) => l.id !== id));
+      showToast('Listing removed', 'success');
+    } catch {
+      showToast('Could not remove listing', 'error');
+    }
   }
 
-  if (loading || !user) {
-    return <div className="min-h-screen flex items-center justify-center text-muted text-sm">Loading...</div>;
-  }
+  if (loading || !user) return <div className="min-h-screen bg-paper" />;
 
   return (
-    <div className="min-h-screen bg-paper">
-      <header className="bg-mist border-b border-line px-5 py-4 flex items-center justify-between">
-        <span className="font-display text-lg font-bold text-fg">Listings</span>
-        <Link href="/admin" className="text-sm text-muted">← Dashboard</Link>
-      </header>
-
-      <div className="max-w-2xl mx-auto px-5 py-6">
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by title..."
-          className="w-full rounded-lg border border-line bg-mist px-3.5 py-3 text-sm text-fg placeholder:text-muted mb-4"
-        />
-        <div className="flex gap-2 mb-5">
-          {['', 'gig', 'product', 'request'].map((k) => (
-            <button key={k} onClick={() => setKind(k)} className={`px-3 py-1.5 rounded-full text-xs font-medium ${kind === k ? 'bg-blue text-black' : 'bg-mist border border-line text-muted'}`}>
-              {k || 'All'}
-            </button>
-          ))}
-        </div>
-
-        {listLoading && <p className="text-sm text-muted text-center py-10">Loading...</p>}
-        {!listLoading && listings.length === 0 && <p className="text-sm text-muted text-center py-10">No listings found.</p>}
-
+    <AdminScreen title="Listings">
+      <Search value={search} onChange={setSearch} placeholder="Search by title" />
+      <Chips value={kind} onChange={setKind} options={[['', 'All'], ['gig', 'Gigs'], ['product', 'Products'], ['request', 'Requests']]} />
+      {busy && <Empty>Loading...</Empty>}
+      {!busy && listings.length === 0 && <Empty>No listings found.</Empty>}
+      {!busy && (
         <div className="space-y-3">
-          {listings.map((item) => (
-            <div key={item.id} className="ripple card-elevated bg-mist border border-line rounded-2xl p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-fg truncate">{item.title}</p>
-                  <p className="text-xs text-muted">{item.kind} · {item.seller.full_name} (@{item.seller.username})</p>
-                  <p className="text-xs text-muted mt-1">{item.currency} {item.price.toLocaleString()}</p>
-                </div>
-                <div className="flex flex-col gap-1.5 shrink-0">
-                  <Link href={`/listing/${item.id}`} className="text-xs text-fg underline underline-offset-2">View</Link>
-                  <button onClick={() => handleDelete(item.id)} className="text-xs text-red-400 underline underline-offset-2">Remove</button>
-                </div>
+          {listings.map((l) => (
+            <div key={l.id} className="rounded-2xl border border-line bg-mist p-4">
+              <p className="text-[15px] font-semibold text-fg">{l.title}</p>
+              <p className="mt-0.5 text-xs text-muted">{l.kind} · @{l.seller.username}</p>
+              <p className="mt-1 text-sm font-bold text-fg">{l.currency} {l.price.toLocaleString()}</p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Link href={`/listing/${l.id}`} className="rounded-full border border-line py-2.5 text-center text-[13px] font-semibold text-fg">View</Link>
+                <button type="button" onClick={() => remove(l.id)} className="rounded-full bg-red-500/15 py-2.5 text-[13px] font-semibold text-red-400">Remove</button>
               </div>
             </div>
           ))}
         </div>
-      </div>
-    </div>
+      )}
+    </AdminScreen>
   );
 }

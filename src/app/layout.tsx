@@ -11,6 +11,7 @@ import NavProgress from "@/components/NavProgress";
 import AttributionCapture from "@/components/AttributionCapture";
 import FeedbackPrompt from "@/components/FeedbackPrompt";
 import PageTransition from "@/components/PageTransition";
+import BrandIcon from "@/components/BrandIcon";
 import "./globals.css";
 
 const display = Sora({
@@ -70,6 +71,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </AuthProvider>
         <NavProgress />
         <AppEnhancements />
+        <BrandIcon />
         <CookieConsentBanner />
         <AttributionCapture />
       </body>

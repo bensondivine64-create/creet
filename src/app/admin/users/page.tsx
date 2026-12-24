@@ -6,110 +6,84 @@ import { useRequireAdmin } from '@/contexts/useRequireAdmin';
 import { getAdminUsers, verifyUser, unverifyUser, suspendUser, activateUser, makeAdmin, removeAdmin, AdminUser } from '@/lib/admin';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { useToast } from '@/contexts/ToastContext';
+import { AdminScreen, Chips, Search, Empty, Sheet, action } from '@/components/AdminUI';
 
 export default function AdminUsersPage() {
   const { user, loading } = useRequireAdmin();
   const confirmDialog = useConfirm();
   const { showToast } = useToast();
   const [users, setUsers] = useState<AdminUser[]>([]);
+  const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
-  const [role, setRole] = useState('');
-  const [listLoading, setListLoading] = useState(true);
-
-  function load() {
-    setListLoading(true);
-    getAdminUsers({ search, status, role })
-      .then((res) => setUsers(res.users))
-      .catch(() => setUsers([]))
-      .finally(() => setListLoading(false));
-  }
+  const [filter, setFilter] = useState('');
+  const [busy, setBusy] = useState(true);
+  const [openId, setOpenId] = useState<number | null>(null);
+  const open = users.find((u) => u.id === openId);
 
   useEffect(() => {
     if (!user) return;
-    load();
+    const timer = setTimeout(() => {
+      setBusy(true);
+      const isStatus = filter === 'suspended';
+      getAdminUsers({ search, role: isStatus ? '' : filter, status: isStatus ? filter : '' })
+        .then((r) => { setUsers(r.users); setTotal(r.total); })
+        .catch(() => showToast('Could not load users', 'error'))
+        .finally(() => setBusy(false));
+    }, 300);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, search, status, role]);
+  }, [user, search, filter]);
 
-  async function act(fn: (id: number) => Promise<unknown>, u: AdminUser, confirmMsg?: string) {
-    if (confirmMsg) {
-      const ok = await confirmDialog({ title: confirmMsg, confirmLabel: 'Confirm', danger: true });
-      if (!ok) return;
+  async function act(fn: (id: number) => Promise<unknown>, u: AdminUser, ask?: string) {
+    setOpenId(null);
+    if (ask && !(await confirmDialog({ title: ask, confirmLabel: 'Confirm', danger: true }))) return;
+    try {
+      const updated = (await fn(u.id)) as AdminUser;
+      setUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, ...updated } : x)));
+      showToast('Updated', 'success');
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Could not update', 'error');
     }
-    const updated = (await fn(u.id)) as AdminUser;
-    setUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, ...updated } : x)));
-    showToast('Updated', 'success');
   }
 
-  if (loading || !user) {
-    return <div className="min-h-screen flex items-center justify-center text-muted text-sm">Loading...</div>;
-  }
+  if (loading || !user) return <div className="min-h-screen bg-paper" />;
 
   return (
-    <div className="min-h-screen bg-paper">
-      <header className="bg-mist border-b border-line px-5 py-4 flex items-center justify-between">
-        <span className="font-display text-lg font-bold text-fg">Users</span>
-        <Link href="/admin" className="text-sm text-muted">← Dashboard</Link>
-      </header>
-
-      <div className="max-w-2xl mx-auto px-5 py-6">
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by name, username, email..."
-          className="w-full rounded-lg border border-line bg-mist px-3.5 py-3 text-sm text-fg placeholder:text-muted mb-4"
-        />
-
-        <div className="flex gap-2 mb-5 overflow-x-auto">
-          {['', 'buyer', 'freelancer', 'vendor'].map((r) => (
-            <button key={r} onClick={() => setRole(r)} className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium ${role === r ? 'bg-blue text-black' : 'bg-mist border border-line text-muted'}`}>
-              {r || 'All roles'}
-            </button>
-          ))}
-          {['', 'active', 'suspended'].map((s) => (
-            <button key={s} onClick={() => setStatus(s)} className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium ${status === s ? 'bg-blue text-black' : 'bg-mist border border-line text-muted'}`}>
-              {s || 'All status'}
-            </button>
-          ))}
-        </div>
-
-        {listLoading && <p className="text-sm text-muted text-center py-10">Loading...</p>}
-
-        {!listLoading && users.length === 0 && <p className="text-sm text-muted text-center py-10">No users found.</p>}
-
-        <div className="space-y-4">
+    <AdminScreen title="Users" subtitle={`${total} found`}>
+      <Search value={search} onChange={setSearch} placeholder="Name, username or email" />
+      <Chips value={filter} onChange={setFilter} options={[['', 'All'], ['buyer', 'Buyers'], ['freelancer', 'Freelancers'], ['vendor', 'Vendors'], ['suspended', 'Suspended']]} />
+      {busy && <Empty>Loading...</Empty>}
+      {!busy && users.length === 0 && <Empty>No users found.</Empty>}
+      {!busy && (
+        <div className="divide-y divide-white/10">
           {users.map((u) => (
-            <div key={u.id} className="ripple card-elevated bg-mist border border-line rounded-2xl p-4">
-              <div className="flex items-center justify-between mb-2">
-                <div>
-                  <p className="text-sm font-semibold text-fg">{u.full_name} <span className="text-muted font-normal">@{u.username}</span></p>
-                  <p className="text-xs text-muted">{u.email} · {u.role}</p>
-                </div>
-                <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${u.account_status === 'active' ? 'bg-green-500/15 text-green-400' : 'bg-red-500/15 text-red-400'}`}>
-                  {u.account_status}
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-2 mt-2">
-                {u.is_verified ? (
-                  <button onClick={() => act(unverifyUser, u)} className="text-xs bg-paper border border-line rounded-full px-3 py-1 text-muted">Unverify</button>
-                ) : (
-                  <button onClick={() => act(verifyUser, u)} className="text-xs bg-paper border border-line rounded-full px-3 py-1 text-fg">Verify</button>
-                )}
-                {u.account_status === 'active' ? (
-                  <button onClick={() => act(suspendUser, u, 'Suspend this user?')} className="text-xs bg-paper border border-line rounded-full px-3 py-1 text-red-400">Suspend</button>
-                ) : (
-                  <button onClick={() => act(activateUser, u)} className="text-xs bg-paper border border-line rounded-full px-3 py-1 text-green-400">Activate</button>
-                )}
-                {u.is_admin ? (
-                  <button onClick={() => act(removeAdmin, u, 'Remove admin access?')} className="text-xs bg-paper border border-line rounded-full px-3 py-1 text-muted">Remove admin</button>
-                ) : (
-                  <button onClick={() => act(makeAdmin, u, 'Grant admin access?')} className="text-xs bg-paper border border-line rounded-full px-3 py-1 text-fg">Make admin</button>
-                )}
-              </div>
-            </div>
+            <button key={u.id} type="button" onClick={() => setOpenId(u.id)} className="flex w-full items-center gap-3 py-3 text-left active:opacity-60">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-mist border border-line font-bold text-fg">{u.full_name.charAt(0).toUpperCase()}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-semibold text-fg">{u.full_name} {u.is_verified && '✔️'}</span>
+                <span className="block truncate text-xs text-muted">@{u.username} · {u.role}{u.is_admin ? ' · admin' : ''}</span>
+              </span>
+              {u.account_status === 'suspended' && <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-bold text-red-400">Suspended</span>}
+              <span className="text-muted">›</span>
+            </button>
           ))}
         </div>
-      </div>
-    </div>
+      )}
+      {open && (
+        <Sheet onClose={() => setOpenId(null)}>
+          <p className="font-display text-lg font-bold text-fg">{open.full_name}</p>
+          <p className="text-xs text-muted">{open.email}</p>
+          <p className="mb-4 text-xs text-muted">Joined {new Date(open.created_at).toLocaleDateString()}</p>
+          <div className="space-y-2">
+            <Link href={`/u/${open.username}`} className={`${action} block text-fg`}>View profile</Link>
+            <button type="button" className={`${action} text-fg`} onClick={() => act(open.is_verified ? unverifyUser : verifyUser, open)}>{open.is_verified ? 'Remove verification' : 'Verify user'}</button>
+            <button type="button" className={`${action} text-fg`} onClick={() => act(open.is_admin ? removeAdmin : makeAdmin, open, open.is_admin ? 'Remove admin access?' : 'Grant admin access?')}>{open.is_admin ? 'Remove admin' : 'Make admin'}</button>
+            {open.account_status === 'active'
+              ? <button type="button" className={`${action} text-red-400`} onClick={() => act(suspendUser, open, 'Suspend this user?')}>Suspend user</button>
+              : <button type="button" className={`${action} text-green-400`} onClick={() => act(activateUser, open)}>Activate user</button>}
+          </div>
+        </Sheet>
+      )}
+    </AdminScreen>
   );
 }

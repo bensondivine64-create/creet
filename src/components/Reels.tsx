@@ -72,6 +72,10 @@ function Reel({ post, me, muted, speed, setMuted, nextSpeed, onChange, onComment
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [liking, setLiking] = useState(false);
+  const [buffering, setBuffering] = useState(false);
+  const [burst, setBurst] = useState(false);
+  const [more, setMore] = useState(false);
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const authorId = (post.author as { id?: number }).id;
   const left = Math.max(0, Math.ceil(duration - time));
 
@@ -122,6 +126,21 @@ function Reel({ post, me, muted, speed, setMuted, nextSpeed, onChange, onComment
     }
   }
 
+  // one tap shows or hides everything, two taps like
+  function tap() {
+    if (tapTimer.current) {
+      clearTimeout(tapTimer.current);
+      tapTimer.current = null;
+      if (!post.liked_by_me && !liking) toggleLike();
+      setBurst(true);
+      setTimeout(() => setBurst(false), 600);
+      return;
+    }
+    tapTimer.current = setTimeout(() => { tapTimer.current = null; toggleClean(); }, 250);
+  }
+
+  useEffect(() => () => { if (tapTimer.current) clearTimeout(tapTimer.current); }, []);
+
   async function pictureInPicture() {
     try {
       await ref.current?.requestPictureInPicture();
@@ -131,23 +150,32 @@ function Reel({ post, me, muted, speed, setMuted, nextSpeed, onChange, onComment
   }
 
   return (
-    <section id={`reel-${post.id}`} className="flex h-full w-full flex-col snap-start snap-always">
-      <div className="relative min-h-0 flex-1">
-        <video
-          ref={ref}
-          src={post.video_url || ''}
-          loop
-          playsInline
-          muted={muted}
-          onClick={toggleClean}
-          onPlay={(e) => { e.currentTarget.playbackRate = speed; setPaused(false); }}
-          onPause={() => setPaused(true)}
-          onLoadedMetadata={(e) => { const d = e.currentTarget.duration; if (Number.isFinite(d)) setDuration(d); }}
-          onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-          className="h-full w-full object-contain"
-        />
-        {paused && <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-5xl text-white/80">▶</span>}
-        <div className="absolute inset-x-0 bottom-0 bg-black/40 px-4 py-3">
+    <section id={`reel-${post.id}`} className="relative h-full w-full overflow-hidden snap-start snap-always">
+      <video
+        ref={ref}
+        src={post.video_url || ''}
+        loop
+        playsInline
+        muted={muted}
+        onClick={tap}
+        onPlay={(e) => { e.currentTarget.playbackRate = speed; setPaused(false); }}
+        onPause={() => setPaused(true)}
+        onWaiting={() => setBuffering(true)}
+        onPlaying={() => setBuffering(false)}
+        onCanPlay={() => setBuffering(false)}
+        onLoadedMetadata={(e) => { const d = e.currentTarget.duration; if (Number.isFinite(d)) setDuration(d); }}
+        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+        className="absolute inset-0 h-full w-full object-contain"
+      />
+
+      {buffering && !paused && <span className="pointer-events-none absolute left-1/2 top-1/2 -ml-6 -mt-6 h-12 w-12 animate-spin rounded-full border-4 border-white/20 border-t-white" />}
+      {burst && <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-8xl animate-ping">❤️</span>}
+      {paused && !clean && (
+        <button type="button" onClick={toggle} aria-label="Play" className="absolute left-1/2 top-1/2 -ml-8 -mt-8 h-16 w-16 rounded-full bg-black/50 text-2xl text-white">▶</button>
+      )}
+
+      <div className={`absolute inset-x-0 bottom-0 bg-black/50 transition-opacity duration-200 ${clean ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+        <div className="px-4 pt-3">
           <div className="flex items-center gap-3">
             <Link href={`/u/${post.author.username}`} className="flex min-w-0 flex-1 items-center gap-3">
               <Avatar avatar={post.author.avatar} name={post.author.full_name} size={40} />
@@ -159,39 +187,39 @@ function Reel({ post, me, muted, speed, setMuted, nextSpeed, onChange, onComment
                 <span className="block truncate text-xs text-white/60">@{post.author.username}</span>
               </span>
             </Link>
-            {authorId && post.author.username !== me && <div className={clean ? 'invisible' : ''}><FollowButton userId={authorId} /></div>}
+            {authorId && post.author.username !== me && <FollowButton userId={authorId} />}
           </div>
-          <p className={`mt-2 text-sm text-white line-clamp-3 ${clean ? 'invisible' : ''}`}>{post.content}</p>
+          <p onClick={() => setMore((m) => !m)} className={`mt-2 text-sm leading-snug text-white ${more ? 'max-h-40 overflow-y-auto' : 'line-clamp-2'}`}>{post.content}</p>
         </div>
-      </div>
 
-      <div className={`flex items-center justify-between gap-2 px-5 py-2 ${clean ? 'invisible' : ''}`}>
-        <button type="button" onClick={onComments} aria-label="Comments" className={`${pill} flex-1`}>
-          <Icon d={COMMENT} /> {post.comment_count}
-        </button>
-        <button type="button" onClick={toggleLike} disabled={liking} aria-label="Like" className={`${pill} flex-1 ${post.liked_by_me ? '!text-red-500' : ''}`}>
-          <Icon d={HEART} filled={post.liked_by_me} /> {post.like_count}
-        </button>
-        <button type="button" onClick={onShare} aria-label="Share" className={`${pill} flex-1`}>
-          <Icon d={SHARE} /> Share
-        </button>
-      </div>
-
-      <input
-        type="range" min={0} max={duration || 1} step={0.1} value={time} aria-label="Seek"
-        onChange={(e) => { if (ref.current) ref.current.currentTime = Number(e.target.value); }}
-        className={`h-1 w-full accent-white ${clean ? 'invisible' : ''}`}
-      />
-
-      <div className={`flex items-center justify-between px-5 pt-2 pb-6 text-white ${clean ? 'invisible' : ''}`}>
-        <div className="flex items-center gap-4">
-          <button type="button" onClick={toggle} aria-label={paused ? 'Play' : 'Pause'} className="h-10 w-8 text-lg">{paused ? '▶' : '❚❚'}</button>
-          <span className="text-sm text-white/60">-{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
+        <div className="flex items-center gap-2 px-4 py-3">
+          <button type="button" onClick={onComments} aria-label="Comments" className={`${pill} flex-1`}>
+            <Icon d={COMMENT} /> {post.comment_count}
+          </button>
+          <button type="button" onClick={toggleLike} disabled={liking} aria-label="Like" className={`${pill} flex-1 ${post.liked_by_me ? '!text-red-500' : ''}`}>
+            <Icon d={HEART} filled={post.liked_by_me} /> {post.like_count}
+          </button>
+          <button type="button" onClick={onShare} aria-label="Share" className={`${pill} flex-1`}>
+            <Icon d={SHARE} /> Share
+          </button>
         </div>
-        <div className="flex items-center gap-6">
-          <button type="button" onClick={nextSpeed} aria-label="Speed" className="h-10 text-sm font-bold">{speed}x</button>
-          <button type="button" onClick={() => setMuted(!muted)} aria-label="Sound" className="h-10 text-lg">{muted ? '🔇' : '🔊'}</button>
-          <button type="button" onClick={pictureInPicture} aria-label="Mini player" className="h-10"><Icon d={PIP} /></button>
+
+        <input
+          type="range" min={0} max={duration || 1} step={0.1} value={time} aria-label="Seek"
+          onChange={(e) => { if (ref.current) ref.current.currentTime = Number(e.target.value); }}
+          className="block h-2 w-full accent-white"
+        />
+
+        <div className="flex items-center justify-between px-5 pt-1 pb-5 text-white">
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={toggle} aria-label={paused ? 'Play' : 'Pause'} className="h-11 w-11 text-lg">{paused ? '▶' : '❚❚'}</button>
+            <span className="text-sm text-white/60">-{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <button type="button" onClick={nextSpeed} aria-label="Speed" className="h-11 w-11 text-sm font-bold">{speed}x</button>
+            <button type="button" onClick={() => setMuted(!muted)} aria-label="Sound" className="h-11 w-11 text-lg">{muted ? '🔇' : '🔊'}</button>
+            <button type="button" onClick={pictureInPicture} aria-label="Mini player" className="h-11 w-11 flex items-center justify-center"><Icon d={PIP} /></button>
+          </div>
         </div>
       </div>
     </section>
