@@ -109,10 +109,12 @@ function Ticks({ m }: { m: ChatMsg }) {
   if (m.state === 'sending') return <span aria-label="Sending">🕓</span>;
   if (m.state === 'failed') return null;
   return (
-    <svg width="17" height="11" viewBox="0 0 18 12" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round"
-      className={m.read ? 'text-sky-500' : ''} aria-label={m.read ? 'Read' : 'Sent'}>
-      <path d="M1 6.5l3.5 3.5L12 2M8 10l8-8" />
-    </svg>
+    <span className="flex items-center rounded-full bg-neutral-800 px-1 py-0.5" aria-label={m.read ? 'Seen' : 'Sent'}>
+      <svg width="16" height="10" viewBox="0 0 18 12" fill="none" stroke="currentColor" strokeWidth={m.read ? 2.2 : 1.6} strokeLinecap="round" strokeLinejoin="round"
+        className={m.read ? 'text-white' : 'text-neutral-500'}>
+        <path d="M1 6.5l3.5 3.5L12 2M8 10l8-8" />
+      </svg>
+    </span>
   );
 }
 
