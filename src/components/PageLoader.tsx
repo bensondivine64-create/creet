@@ -1,23 +1,19 @@
-'use client';
-
-import { useEffect, useState } from 'react';
-
 export default function PageLoader() {
-  const [slow, setSlow] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setSlow(true), 4000);
-    return () => clearTimeout(timer);
-  }, []);
-
   return (
-    <div className="min-h-screen bg-paper flex flex-col items-center justify-center gap-4 px-8 text-center">
-      <span className="h-8 w-8 rounded-full border-2 border-line border-t-fg animate-spin-fast" />
-      {slow && (
-        <p className="text-sm text-muted max-w-xs">
-          Still loading — the server may be waking up. This can take up to a minute on the first request.
-        </p>
-      )}
+    <div className="min-h-screen bg-black px-5 pt-5 safe-top" aria-label="Loading">
+      <div className="skeleton h-7 w-28 rounded-lg" />
+      <div className="skeleton mt-5 h-12 w-full rounded-2xl" />
+      <div className="mt-5 space-y-3">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <div key={i} className="flex items-center gap-3">
+            <div className="skeleton h-12 w-12 shrink-0 rounded-full" />
+            <div className="flex-1 space-y-2">
+              <div className="skeleton h-3 w-1/3 rounded" />
+              <div className="skeleton h-3 w-3/4 rounded" />
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

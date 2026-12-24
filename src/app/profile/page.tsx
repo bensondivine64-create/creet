@@ -1,5 +1,6 @@
 'use client';
 
+import { parseTime } from '@/lib/time';
 import { hasCache, useCachedState } from '@/lib/pageCache';
 import PageHeader from '@/components/PageHeader';
 import { useEffect, useRef, useState } from 'react';
@@ -52,7 +53,7 @@ function buildHeadline(role: string, categories: string[], location?: string | n
 
 function formatJoined(iso?: string | null) {
   if (!iso) return null;
-  const date = new Date(iso);
+  const date = parseTime(iso);
   return `Joined ${date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`;
 }
 

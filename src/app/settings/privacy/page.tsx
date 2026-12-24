@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@/contexts/ToastContext';
 import PageHeader from '@/components/PageHeader';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -24,6 +25,7 @@ export default function PrivacySettingsPage() {
   const { user, loading } = useRequireAnyAuth();
   const { refreshUser } = useAuth();
   const [saving, setSaving] = useState(false);
+  const { showToast } = useToast();
 
   if (loading || !user) {
     return <div className="min-h-screen bg-black flex items-center justify-center text-muted text-sm">Loading...</div>;
@@ -35,6 +37,8 @@ export default function PrivacySettingsPage() {
     try {
       await updateProfile({ hide_online_status: !user.hide_online_status });
       await refreshUser();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not save', 'error');
     } finally {
       setSaving(false);
     }

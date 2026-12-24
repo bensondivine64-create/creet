@@ -6,8 +6,10 @@ import { useToast } from '@/contexts/ToastContext';
 
 export default function SaveButton({
   listing,
+  className = 'text-xs text-fg/70 underline underline-offset-2',
 }: {
   listing: { id: number; title: string; images?: string[] | null; price: number; currency: string };
+  className?: string;
 }) {
   const { showToast } = useToast();
   const [saved, setSaved] = useState(false);
@@ -33,7 +35,7 @@ export default function SaveButton({
       type="button"
       onClick={toggle}
       aria-pressed={saved}
-      className="text-xs text-fg/70 underline underline-offset-2"
+      className={className}
     >
       {saved ? 'Saved ✓' : 'Save'}
     </button>

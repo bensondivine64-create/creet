@@ -1,5 +1,7 @@
 'use client';
 
+import ProfileSkeleton from '@/components/ProfileSkeleton';
+import { parseTime } from '@/lib/time';
 import ListingCover from '@/components/ListingCover';
 import { postJson } from '@/lib/chat';
 import { hasCache, useCachedState } from '@/lib/pageCache';
@@ -14,7 +16,6 @@ import EmptyState from '@/components/EmptyState';
 import Avatar from '@/components/Avatar';
 import ViewableImage from '@/components/ViewableImage';
 import ReportModal from '@/components/ReportModal';
-import PageLoader from '@/components/PageLoader';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { getConnectionStatus, sendConnectionRequest, acceptConnection, declineConnection, ConnectionStatus } from '@/lib/connections';
@@ -31,7 +32,7 @@ function buildHeadline(role: string, categories: string[], location?: string | n
 
 function formatJoined(iso?: string | null) {
   if (!iso) return null;
-  const date = new Date(iso);
+  const date = parseTime(iso);
   return `Joined ${date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`;
 }
 
@@ -113,6 +114,8 @@ export default function PublicProfilePage() {
   const [blockLoading, setBlockLoading] = useState(false);
 
   useEffect(() => {
+    setError('');
+    setLoading(!hasCache(`u.profile.${username}`));
     getPublicProfile(username)
       .then(setProfile)
       .catch((err) => { if (!hasCache(`u.profile.${username}`)) setError(err instanceof Error ? err.message : 'Could not load profile'); })
@@ -132,6 +135,7 @@ export default function PublicProfilePage() {
   }, [profile, viewer]);
 
   const [chatOpening, setChatOpening] = useState(false);
+  const [tab, setTab] = useCachedState<'main' | 'posts'>(`u.tab.${username}`, 'main');
 
   async function openChat() {
     if (!profile) return;
@@ -155,6 +159,8 @@ export default function PublicProfilePage() {
     try {
       await sendConnectionRequest(profile.id);
       setConnStatus('pending_sent');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not send the request', 'error');
     } finally {
       setConnLoading(false);
     }
@@ -166,6 +172,8 @@ export default function PublicProfilePage() {
     try {
       await acceptConnection(connId);
       setConnStatus('connected');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not accept the request', 'error');
     } finally {
       setConnLoading(false);
     }
@@ -177,6 +185,8 @@ export default function PublicProfilePage() {
     try {
       await declineConnection(connId);
       setConnStatus('none');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not decline the request', 'error');
     } finally {
       setConnLoading(false);
     }
@@ -203,7 +213,7 @@ export default function PublicProfilePage() {
   }
 
   if (loading) {
-    return <PageLoader />;
+    return <ProfileSkeleton username={username} />;
   }
 
   if (error || !profile) {
@@ -362,11 +372,17 @@ export default function PublicProfilePage() {
             </div>
           )}
 
-            <ProfilePosts username={profile.username} />
-          <div className="mt-8">
-            <h2 className="font-display font-bold text-fg text-lg mb-4">
-              {profile.role === 'vendor' ? 'Products' : 'Gigs'}
-            </h2>
+          <div className="mt-6">
+            <div className="flex border-b border-line mb-4">
+              {(['main', 'posts'] as const).map((t) => (
+                <button key={t} type="button" onClick={() => setTab(t)}
+                  className={`flex-1 py-3 text-sm font-semibold border-b-2 -mb-px ${tab === t ? 'border-fg text-fg' : 'border-transparent text-muted'}`}>
+                  {t === 'posts' ? 'Posts' : profile.role === 'vendor' ? 'Products' : profile.role === 'buyer' ? 'Requests' : 'Gigs'}
+                </button>
+              ))}
+            </div>
+            {tab === 'posts' && <ProfilePosts username={profile.username} />}
+            <div className={tab === 'main' ? '' : 'hidden'}>
 
             {profile.listings.length === 0 && (
               <EmptyState icon="listing" title="Nothing posted yet" />
@@ -392,13 +408,14 @@ export default function PublicProfilePage() {
                         {item.title}
                       </div>
                       <div className="text-xs text-muted">
-                        From <span className="text-sm font-bold text-fg">{item.currency} {item.price.toLocaleString()}</span>
+                        {item.kind === 'request' ? 'Budget' : 'From'} <span className="text-sm font-bold text-fg">{item.currency} {item.price.toLocaleString()}</span>
                       </div>
                     </div>
                   </Link>
                 ))}
               </div>
             )}
+            </div>
           </div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useOutbox } from '@/lib/useOutbox';
 import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
@@ -40,10 +41,10 @@ export default function ConversationPage() {
     return () => clearInterval(t);
   }, [user, load]);
 
-  async function send(out: Outgoing) {
+  const { pending, send, retry } = useOutbox(async (out) => {
     await postForm(`/chat/${id}`, out);
     await load().catch(() => {});
-  }
+  }, { sender_username: user?.username });
 
   if (authLoading || !user) return <div className="min-h-screen bg-black" />;
 
@@ -68,7 +69,7 @@ export default function ConversationPage() {
           )}
         </div>
       </div>
-      <MessageList messages={messages} isMine={isMine} who={who}
+      <MessageList messages={[...messages, ...pending]} onRetry={retry} isMine={isMine} who={who}
         onReply={(m) => setReply({ id: m.id, name: isMine(m) ? 'You' : who(m).name, text: m.audio_url ? '🎤 Voice message' : m.content || '📷 Photo' })}
         empty={<p className="py-10 text-center text-sm text-white/40">
           {state === 'loading' ? 'Loading...' : state === 'error' ? "Couldn't load this chat" : 'Say hello 👋'}

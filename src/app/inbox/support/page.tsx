@@ -1,5 +1,6 @@
 'use client';
 
+import { useOutbox } from '@/lib/useOutbox';
 import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -21,7 +22,6 @@ export default function SupportPage() {
   const { user, loading: authLoading } = useRequireAnyAuth();
   const { showToast } = useToast();
   const [data, setData] = useCachedState<Data | null>('support', null);
-  const [pending, setPending] = useState<ChatMsg | null>(null);
   const [reply, setReply] = useState<{ id: number; name: string; text: string } | null>(null);
   const [ending, setEnding] = useState(false);
 
@@ -38,35 +38,11 @@ export default function SupportPage() {
     return () => clearInterval(t);
   }, [user, load]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function send(out: Outgoing) {
-    if (out.image || out.audio) {
-      await postForm('/chat/support', out);
-    } else {
-      setPending({ id: -1, sender_type: 'user', content: out.text || '', created_at: new Date().toISOString() });
-      try {
-        const res = (await postJson('/support/message', { message: out.text, reply_to: out.replyTo })) as { status: string; reply: string | null };
-        const now = new Date().toISOString();
-        // show the answer straight away, then tidy up in the background
-        setData((d) => d && {
-          status: res.status,
-          ticket_id: d.ticket_id,
-          messages: [
-            ...d.messages,
-            { id: -Date.now(), sender_type: 'user', content: out.text || '', created_at: now },
-            ...(res.reply ? [{ id: -Date.now() - 1, sender_type: res.status === 'human' ? 'system' as const : 'ai' as const, content: res.reply, created_at: now }] : []),
-          ],
-        });
-        setPending(null);
-        load().catch(() => {});
-        return;
-      } catch (err) {
-        setPending(null);
-        throw err;
-      }
-    }
+  const { pending, send, retry } = useOutbox(async (out) => {
+    if (out.image || out.audio) await postForm('/chat/support', out);
+    else await postJson('/support/message', { message: out.text, reply_to: out.replyTo });
     await load().catch(() => {});
-    setPending(null);
-  }
+  }, { sender_type: 'user' });
 
   async function quick(text: string) {
     try {
@@ -94,8 +70,8 @@ export default function SupportPage() {
   const me = user as { username?: string; full_name?: string; avatar?: string | null };
   const human = data?.status === 'human';
   const saved = data?.messages || [];
-  const messages = pending && !saved.some((m) => m.sender_type === 'user' && m.content === pending.content && +new Date(pending.created_at) - +new Date(m.created_at) < 15000)
-    ? [...saved, pending] : saved;
+  const messages = [...saved, ...pending];
+  const typing = !human && pending.some((m) => m.state === 'sending');
   const who = (m: ChatMsg) =>
     m.sender_type === 'user'
       ? { name: me.full_name || me.username || 'You', avatar: me.avatar }
@@ -119,10 +95,11 @@ export default function SupportPage() {
         </div>
       </div>
       <MessageList messages={messages} isMine={(m) => m.sender_type === 'user'} who={who}
+        onRetry={retry}
         onReply={(m) => { if (m.id > 0) setReply({ id: m.id, name: m.sender_type === 'user' ? 'You' : who(m).name, text: m.audio_url ? '🎤 Voice message' : m.content }); }}
         empty={data ? <p className="py-10 text-center text-sm text-white/50">Hi, I&apos;m CREET Support. Ask me anything.</p> : <p className="py-10 text-center text-sm text-white/40">Loading...</p>}
         footer={
-          pending ? (
+          typing ? (
             <div className="typing-dots mt-2 flex w-fit items-center gap-1.5 rounded-2xl bg-mist px-4 py-3.5" aria-label="Typing">
               {[0, 150, 300].map((d) => <span key={d} className="h-2 w-2 animate-bounce rounded-full bg-fg/60" style={{ animationDelay: `${d}ms` }} />)}
             </div>
@@ -130,7 +107,7 @@ export default function SupportPage() {
           : human && saved.length > 0 && saved[saved.length - 1].sender_type !== 'agent'
             ? <p className="mt-3 text-center text-[11px] text-white/45">Waiting for a human agent to respond...</p> : null
         } />
-      {data && saved.length === 0 && !pending && (
+      {data && messages.length === 0 && (
         <div className="flex gap-2 overflow-x-auto bg-black px-3 pb-2 scrollbar-hide">
           {QUICK.map((q) => <button key={q} type="button" onClick={() => quick(q)} className="shrink-0 rounded-full border border-line px-3.5 py-2 text-xs text-white/80">{q}</button>)}
         </div>

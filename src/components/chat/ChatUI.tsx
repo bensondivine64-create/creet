@@ -105,9 +105,9 @@ function VoiceNote({ m, avatar, name, mine }: { m: ChatMsg; avatar?: string | nu
   );
 }
 
-function Bubble({ m, mine, avatar, name, label, onReply, onImage, onJump }: {
+function Bubble({ m, mine, avatar, name, label, onReply, onImage, onJump, onRetry }: {
   m: ChatMsg; mine: boolean; avatar?: string | null; name: string; label?: string;
-  onReply: () => void; onImage: (url: string) => void; onJump: (id: number) => void;
+  onReply: () => void; onImage: (url: string) => void; onJump: (id: number) => void; onRetry?: (id: number) => void;
 }) {
   const [dx, setDx] = useState(0);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -142,19 +142,26 @@ function Bubble({ m, mine, avatar, name, label, onReply, onImage, onJump }: {
         )}
         {m.audio_url && <VoiceNote m={m} mine={mine} avatar={avatar} name={name} />}
         {!hideText && m.content && <p className="px-1 whitespace-pre-wrap break-words">{m.content}</p>}
-        <p className="px-1 text-right text-[10px] leading-4 opacity-50">{bubbleTime(m.created_at)}</p>
+        <p className="px-1 text-right text-[10px] leading-4 opacity-50">
+          {bubbleTime(m.created_at)}
+          {mine && <span className="ml-1">{m.state === 'sending' ? '🕓' : m.state === 'failed' ? '' : '✓'}</span>}
+        </p>
+        {m.state === 'failed' && (
+          <button type="button" onClick={() => onRetry?.(m.id)} className="px-1 text-[12px] font-semibold text-red-500">Not sent · Tap to retry</button>
+        )}
       </div>
     </div>
   );
 }
 
-export function MessageList({ messages, isMine, who, onReply, empty, footer }: {
+export function MessageList({ messages, isMine, who, onReply, empty, footer, onRetry }: {
   messages: ChatMsg[];
   isMine: (m: ChatMsg) => boolean;
   who: (m: ChatMsg) => { name: string; avatar?: string | null; label?: string };
   onReply: (m: ChatMsg) => void;
   empty?: ReactNode;
   footer?: ReactNode;
+  onRetry?: (id: number) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const first = useRef(true);
@@ -192,7 +199,7 @@ export function MessageList({ messages, isMine, who, onReply, empty, footer }: {
             {m.sender_type === 'system' ? (
               <p className="my-3 text-center"><span className="inline-block max-w-[85%] rounded-xl bg-mist px-4 py-2 text-[12px] text-white/70">{m.content}</span></p>
             ) : (
-              <Bubble m={m} mine={isMine(m)} name={w.name} avatar={w.avatar} label={w.label} onReply={() => onReply(m)} onImage={setImage} onJump={jump} />
+              <Bubble m={m} mine={isMine(m)} name={w.name} avatar={w.avatar} label={w.label} onReply={() => { if (m.id > 0) onReply(m); }} onImage={setImage} onJump={jump} onRetry={onRetry} />
             )}
           </div>
         );
@@ -216,7 +223,6 @@ export function Composer({ onSend, reply, onCancelReply, placeholder = 'Message'
 }) {
   const { showToast } = useToast();
   const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
   const [emoji, setEmoji] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
   const [recording, setRecording] = useState(false);
@@ -233,30 +239,22 @@ export function Composer({ onSend, reply, onCancelReply, placeholder = 'Message'
     return () => { alive.current = false; finish(false); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function send(out: Outgoing) {
-    setBusy(true);
-    try {
-      await onSend({ ...out, replyTo: reply?.id });
-      onCancelReply();
-      return true;
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not send', 'error');
-      return false;
-    } finally {
-      setBusy(false);
-    }
+  // never wait for the server: the bubble shows the progress
+  function send(out: Outgoing) {
+    onSend({ ...out, replyTo: reply?.id }).catch((err) => showToast(err instanceof Error ? err.message : 'Could not send', 'error'));
+    onCancelReply();
   }
 
-  async function sendText() {
+  function sendText() {
     const t = text.trim();
-    if (!t || busy) return;
+    if (!t) return;
     setText('');
     setEmoji(false);
-    if (!(await send({ text: t }))) setText(t);
+    send({ text: t });
   }
 
   async function record() {
-    if (starting.current || rec.current || busy) return;
+    if (starting.current || rec.current) return;
     starting.current = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -373,10 +371,10 @@ export function Composer({ onSend, reply, onCancelReply, placeholder = 'Message'
             )}
           </div>
           {text.trim() ? (
-            <button type="button" onClick={sendText} disabled={busy} aria-label="Send" className={round}><Icon d={SEND} /></button>
+            <button type="button" onClick={sendText} onPointerDown={(e) => e.preventDefault()} aria-label="Send" className={round}><Icon d={SEND} /></button>
           ) : (
-            <button type="button" onClick={record} disabled={busy} aria-label="Record voice note" className={round}>
-              {busy ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-black/30 border-t-black" /> : <Icon d={MIC} />}
+            <button type="button" onClick={record} aria-label="Record voice note" className={round}>
+              <Icon d={MIC} />
             </button>
           )}
         </div>
@@ -389,8 +387,8 @@ export function Composer({ onSend, reply, onCancelReply, placeholder = 'Message'
       <input ref={gallery} type="file" accept="image/*" onChange={pick} className="hidden" />
       <input ref={camera} type="file" accept="image/*" capture="environment" onChange={pick} className="hidden" />
       {photo && (
-        <ImagePreviewSheet file={photo} busy={busy} confirmLabel="Send" onCancel={() => setPhoto(null)}
-          onConfirm={async (f: File) => { setPhoto(null); await send({ image: f }); }} />
+        <ImagePreviewSheet file={photo} busy={false} confirmLabel="Send" onCancel={() => setPhoto(null)}
+          onConfirm={async (f: File) => { setPhoto(null); send({ image: f }); }} />
       )}
     </div>
   );

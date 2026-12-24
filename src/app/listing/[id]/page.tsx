@@ -15,7 +15,6 @@ import { useConfirm } from '@/contexts/ConfirmContext';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import Avatar from '@/components/Avatar';
 import ReportModal from '@/components/ReportModal';
-import BottomNav from '@/components/BottomNav';
 import SaveButton from '@/components/SaveButton';
 import { rememberViewed } from '@/lib/recentlyViewed';
 import EmptyState from '@/components/EmptyState';
@@ -187,7 +186,7 @@ export default function ListingDetailPage() {
   if (loading) return <DetailSkeleton />;
 
   return (
-    <main className="min-h-screen bg-black flex flex-col pb-52">
+    <main className="min-h-screen bg-black flex flex-col pb-28">
       <div className="flex items-center justify-between px-5 py-4 border-b border-line safe-top">
         <button type="button" onClick={() => (window.history.length > 1 ? router.back() : router.push('/browse'))} className="text-sm text-muted hover:text-fg transition-colors">← Back</button>
         <Link href="/" className="font-display text-lg font-bold tracking-tight text-fg">
@@ -223,88 +222,65 @@ export default function ListingDetailPage() {
             </div>
           )}
 
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-blue">{listing.category}</span>
-              <span className="text-xs text-muted"> · {formatRelativeTime(listing.created_at)}</span>
-                {isHiring && (
-                  <span className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-blue/15 text-blue">
-                    Hiring
-                  </span>
-                )}
-              </div>
-              <h1 className="font-display text-2xl font-bold text-fg mt-1">{listing.title}</h1>
-            </div>
-            <div className="flex items-center gap-3 shrink-0 mt-1">
-              <SaveButton listing={listing} />
-              <button type="button" onClick={handleShare} className="text-xs text-fg/70 underline underline-offset-2">
-                Share
-              </button>
-              {!isOwnListing && (
-                <button
-                  onClick={() => setShowReport(true)}
-                  className="text-xs text-muted underline underline-offset-2"
-                >
-                  Report
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 mt-2 text-xs text-muted">
-            {listing.rating_count > 0 && <span>★ {listing.rating_avg.toFixed(1)} ({listing.rating_count})</span>}
-            {typeof commentCount === 'number' && commentCount > 0 && (
-              <span className="flex items-center gap-1"><CommentIcon /> {commentCount}</span>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="rounded-full border border-line bg-mist px-3 py-1 font-medium text-fg">{listing.category}</span>
+            {isHiring && (
+              <span className="rounded-full bg-blue/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-blue">Hiring</span>
             )}
-            <span>{formatRelativeTime(listing.created_at)}</span>
+            <span className="text-muted">{formatRelativeTime(listing.created_at)}</span>
+            {listing.rating_count > 0 && <span className="text-muted">★ {listing.rating_avg.toFixed(1)} ({listing.rating_count})</span>}
+            {typeof commentCount === 'number' && commentCount > 0 && (
+              <span className="flex items-center gap-1 text-muted"><CommentIcon /> {commentCount}</span>
+            )}
           </div>
 
-          {isOwnListing && (
-            <div className="flex items-center gap-3 mt-3">
-              <Link
-                href={editHref}
-                className="text-xs text-fg font-medium underline underline-offset-2"
-              >
-                Edit listing
-              </Link>
-              <span className="text-fg/20 text-xs">·</span>
-              <button
-                onClick={handleDelete}
-                disabled={deleting}
-                className="text-xs text-red-400 underline underline-offset-2 disabled:opacity-50"
-              >
-                {deleting ? 'Deleting...' : 'Delete listing'}
+          <h1 className="font-display text-2xl font-bold leading-tight text-fg mt-3">{listing.title}</h1>
+
+          <div className="listing-actions flex gap-2 mt-4">
+            <SaveButton listing={listing} className="flex h-10 flex-1 items-center justify-center rounded-full border border-line bg-mist text-[13px] font-semibold text-fg active:scale-[0.97] transition-transform" />
+            <button type="button" onClick={handleShare} className="flex h-10 flex-1 items-center justify-center rounded-full border border-line bg-mist text-[13px] font-semibold text-fg active:scale-[0.97] transition-transform">
+              Share
+            </button>
+            {isOwnListing ? (
+              <button type="button" onClick={handleDelete} disabled={deleting} className="flex h-10 flex-1 items-center justify-center rounded-full border border-line bg-mist text-[13px] font-semibold text-red-400 active:scale-[0.97] transition-transform disabled:opacity-50">
+                {deleting ? 'Deleting...' : 'Delete'}
               </button>
+            ) : (
+              <button type="button" onClick={() => setShowReport(true)} className="flex h-10 flex-1 items-center justify-center rounded-full border border-line bg-mist text-[13px] font-semibold text-fg active:scale-[0.97] transition-transform">
+                Report
+              </button>
+            )}
+          </div>
+
+          <Link href={`/u/${listing.seller.username}`} className="flex items-center gap-3 mt-4 rounded-2xl border border-line bg-mist p-3 active:scale-[0.98] transition-transform">
+            <Avatar avatar={listing.seller.avatar} name={listing.seller.full_name} size={44} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1 text-sm font-semibold text-fg">
+                <span className="truncate">{listing.seller.full_name}</span>
+                {listing.seller.verified && <VerifiedBadge size={13} />}
+              </div>
+              <div className="truncate text-xs text-muted">@{listing.seller.username}</div>
+            </div>
+            <span className="pr-1 text-xl text-muted">›</span>
+          </Link>
+
+          {(listing.kind === 'gig' || listing.kind === 'product' || (listing.kind === 'request' && listing.deadline)) && (
+            <div className="mt-4 text-sm font-medium text-fg">
+              {listing.kind === 'gig' && <span>⏱ {listing.delivery_days}-day delivery</span>}
+              {listing.kind === 'request' && listing.deadline && (
+                <span>Deadline: {new Date(listing.deadline).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+              )}
+              {listing.kind === 'product' && (
+                <span className={outOfStock ? 'text-red-400' : ''}>
+                  {listing.condition === 'new' ? 'New' : 'Used'} · {outOfStock ? 'Out of stock' : `${listing.stock} in stock`}
+                </span>
+              )}
             </div>
           )}
 
-          <Link href={`/u/${listing.seller.username}`} className="flex items-center gap-2 mt-4 active:opacity-70">
-            <Avatar avatar={listing.seller.avatar} name={listing.seller.full_name} size={32} />
-            <div>
-              <div className="text-sm font-medium text-fg flex items-center gap-1">
-                {listing.seller.full_name}
-                {listing.seller.verified && <VerifiedBadge size={13} />}
-              </div>
-              <div className="text-xs text-muted">@{listing.seller.username}</div>
-            </div>
-          </Link>
+          <p className="whitespace-pre-line text-[15px] text-fg/80 leading-relaxed mt-3">{listing.description}</p>
 
-          <div className="flex items-center gap-4 mt-4 text-sm text-muted">
-            {listing.kind === 'gig' && <span>{listing.delivery_days}-day delivery</span>}
-            {listing.kind === 'request' && listing.deadline && (
-              <span>Deadline: {new Date(listing.deadline).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-            )}
-            {listing.kind === 'product' && (
-              <span className={outOfStock ? 'text-red-400' : ''}>
-                {listing.condition === 'new' ? 'New' : 'Used'} · {outOfStock ? 'Out of stock' : `${listing.stock} in stock`}
-              </span>
-            )}
-          </div>
-
-          <p className="text-sm text-fg/80 leading-relaxed mt-5">{listing.description}</p>
-
-          <div className="mt-10 pt-8 border-t border-line">
+          <div className="mt-8 pt-6 border-t border-line">
             <h2 className="font-display font-semibold text-fg mb-5">
               Comments {commentsTotal > 0 && `(${commentsTotal})`}
             </h2>
@@ -388,8 +364,8 @@ export default function ListingDetailPage() {
 
       {!error && listing && (
         <div
-          className="fixed inset-x-0 z-20 bg-black border-t border-line px-5 py-4 flex items-center justify-between"
-          style={{ bottom: 'calc(5.25rem + env(safe-area-inset-bottom))' }}
+          className="fixed inset-x-0 bottom-0 z-20 bg-black border-t border-line px-5 pt-3 flex items-center justify-between gap-4"
+          style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
         >
           <span className="font-display text-xl font-bold text-fg">
             {displayCurrency} {displayPrice.toLocaleString()}
@@ -417,7 +393,6 @@ export default function ListingDetailPage() {
         <ReportModal targetType="listing" targetId={listing.id} onClose={() => setShowReport(false)} />
       )}
 
-      <BottomNav />
     </main>
   );
 }
