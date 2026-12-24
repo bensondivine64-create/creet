@@ -44,6 +44,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
       {children}
       {options && (
         <div
+          style={{ zIndex: 1000 }}
           className="fixed inset-0 z-[110] bg-black/70 flex items-end sm:items-center justify-center"
           onClick={() => handle(false)}
         >
