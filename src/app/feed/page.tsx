@@ -70,6 +70,20 @@ function PostCard({ post, isMine, onDelete, onPlay, onChange }: { post: NetworkP
   const setCommentCount = (next: (c: number) => number) => onChange(post.id, { comment_count: next(post.comment_count) });
   const [postingComment, setPostingComment] = useState(false);
 
+  async function sharePost() {
+    const url = post.video_url || post.image_url || post.file_url || `${window.location.origin}/u/${post.author.username}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${post.author.full_name} on CREET`, text: post.content, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        showToast('Link copied', 'success');
+      }
+    } catch {
+      // share menu was closed
+    }
+  }
+
   async function toggleLike() {
     setLikeLoading(true);
     const prevLiked = liked;
@@ -166,6 +180,9 @@ function PostCard({ post, isMine, onDelete, onPlay, onChange }: { post: NetworkP
         <button onClick={toggleComments} className="flex items-center gap-1.5 text-muted active:scale-95 transition-transform">
           <CommentIcon />
           <span className="text-xs font-medium">{commentCount > 0 ? commentCount : 'Comment'}</span>
+        </button>
+        <button type="button" onClick={sharePost} className="flex items-center gap-1.5 text-muted active:scale-95 transition-transform">
+          <span className="text-xs font-medium">↗ Share</span>
         </button>
       </div>
 

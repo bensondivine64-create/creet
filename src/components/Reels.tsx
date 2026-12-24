@@ -61,9 +61,11 @@ interface ReelProps {
   onChange: Change;
   onComments: () => void;
   onShare: () => void;
+  clean: boolean;
+  toggleClean: () => void;
 }
 
-function Reel({ post, me, muted, speed, setMuted, nextSpeed, onChange, onComments, onShare }: ReelProps) {
+function Reel({ post, me, muted, speed, setMuted, nextSpeed, onChange, onComments, onShare, clean, toggleClean }: ReelProps) {
   const { showToast } = useToast();
   const ref = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(false);
@@ -137,7 +139,7 @@ function Reel({ post, me, muted, speed, setMuted, nextSpeed, onChange, onComment
           loop
           playsInline
           muted={muted}
-          onClick={toggle}
+          onClick={toggleClean}
           onPlay={(e) => { e.currentTarget.playbackRate = speed; setPaused(false); }}
           onPause={() => setPaused(true)}
           onLoadedMetadata={(e) => { const d = e.currentTarget.duration; if (Number.isFinite(d)) setDuration(d); }}
@@ -157,13 +159,13 @@ function Reel({ post, me, muted, speed, setMuted, nextSpeed, onChange, onComment
                 <span className="block truncate text-xs text-white/60">@{post.author.username}</span>
               </span>
             </Link>
-            {authorId && post.author.username !== me && <FollowButton userId={authorId} />}
+            {authorId && post.author.username !== me && <div className={clean ? 'invisible' : ''}><FollowButton userId={authorId} /></div>}
           </div>
-          <p className="mt-2 text-sm text-white line-clamp-3">{post.content}</p>
+          <p className={`mt-2 text-sm text-white line-clamp-3 ${clean ? 'invisible' : ''}`}>{post.content}</p>
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 px-5 py-2">
+      <div className={`flex items-center justify-between gap-2 px-5 py-2 ${clean ? 'invisible' : ''}`}>
         <button type="button" onClick={onComments} aria-label="Comments" className={`${pill} flex-1`}>
           <Icon d={COMMENT} /> {post.comment_count}
         </button>
@@ -178,10 +180,10 @@ function Reel({ post, me, muted, speed, setMuted, nextSpeed, onChange, onComment
       <input
         type="range" min={0} max={duration || 1} step={0.1} value={time} aria-label="Seek"
         onChange={(e) => { if (ref.current) ref.current.currentTime = Number(e.target.value); }}
-        className="h-1 w-full accent-white"
+        className={`h-1 w-full accent-white ${clean ? 'invisible' : ''}`}
       />
 
-      <div className="flex items-center justify-between px-5 pt-2 pb-6 text-white">
+      <div className={`flex items-center justify-between px-5 pt-2 pb-6 text-white ${clean ? 'invisible' : ''}`}>
         <div className="flex items-center gap-4">
           <button type="button" onClick={toggle} aria-label={paused ? 'Play' : 'Pause'} className="h-10 w-8 text-lg">{paused ? '▶' : '❚❚'}</button>
           <span className="text-sm text-white/60">-{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
@@ -277,6 +279,7 @@ export default function ReelViewer({ posts, startId, me, onChange, onClose }: Vi
   const [commentsId, setCommentsId] = useState<number | null>(null);
   const [activeId, setActiveId] = useState(startId);
   const [menu, setMenu] = useState(false);
+  const [clean, setClean] = useState(false);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const active = posts.find((p) => p.id === activeId) || posts[0];
@@ -340,14 +343,16 @@ export default function ReelViewer({ posts, startId, me, onChange, onClose }: Vi
             onChange={onChange}
             onComments={() => setCommentsId(p.id)}
             onShare={() => share(p)}
+            clean={clean}
+            toggleClean={() => { setClean((c) => !c); setMenu(false); }}
           />
         ))}
       </div>
 
-      <button type="button" onClick={() => window.history.back()} aria-label="Back" className={`${circle} absolute top-4 left-5`}>
+      <button type="button" onClick={() => window.history.back()} aria-label="Back" className={`${circle} absolute top-4 left-5 ${clean ? 'invisible' : ''}`}>
         <Icon d={BACK} />
       </button>
-      <button type="button" onClick={() => setMenu((m) => !m)} aria-label="More" className={`${circle} absolute top-4 right-5 text-xl`}>⋮</button>
+      <button type="button" onClick={() => setMenu((m) => !m)} aria-label="More" className={`${circle} absolute top-4 right-5 text-xl ${clean ? 'invisible' : ''}`}>⋮</button>
       {menu && active && (
         <div className="absolute top-16 right-5 w-44 rounded-2xl border border-line bg-mist py-1">
           <button type="button" onClick={copyLink} className="block w-full px-4 py-3 text-left text-sm text-fg">Copy link</button>
