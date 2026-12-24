@@ -55,16 +55,19 @@ function CommentIcon() {
   );
 }
 
-function PostCard({ post, isMine, onDelete, onPlay }: { post: NetworkPost; isMine: boolean; onDelete: (id: number) => void; onPlay: (id: number) => void }) {
+function PostCard({ post, isMine, onDelete, onPlay, onChange }: { post: NetworkPost; isMine: boolean; onDelete: (id: number) => void; onPlay: (id: number) => void; onChange: (id: number, patch: Partial<NetworkPost>) => void }) {
   const { showToast } = useToast();
-  const [liked, setLiked] = useState(post.liked_by_me);
-  const [likeCount, setLikeCount] = useState(post.like_count);
+  const liked = post.liked_by_me;
+  const setLiked = (v: boolean) => onChange(post.id, { liked_by_me: v });
+  const likeCount = post.like_count;
+  const setLikeCount = (v: number) => onChange(post.id, { like_count: v });
   const [likeLoading, setLikeLoading] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [comments, setComments] = useState<PostComment[]>([]);
   const [commentsLoaded, setCommentsLoaded] = useState(false);
   const [commentDraft, setCommentDraft] = useState('');
-  const [commentCount, setCommentCount] = useState(post.comment_count);
+  const commentCount = post.comment_count;
+  const setCommentCount = (next: (c: number) => number) => onChange(post.id, { comment_count: next(post.comment_count) });
   const [postingComment, setPostingComment] = useState(false);
 
   async function toggleLike() {
@@ -235,6 +238,10 @@ export default function NetworkFeedPage() {
     return () => clearTimeout(timer);
   }, [user]);
 
+  function updatePost(id: number, patch: Partial<NetworkPost>) {
+    setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+  }
+
   async function loadMore() {
     setLoadingMore(true);
     try {
@@ -332,6 +339,7 @@ export default function NetworkFeedPage() {
               isMine={post.author.username === user.username}
               onDelete={handleDelete}
               onPlay={setReelId}
+              onChange={updatePost}
             />
           ))}
         </div>
@@ -351,7 +359,7 @@ export default function NetworkFeedPage() {
       )}
 
       {reelId !== null && (
-        <ReelViewer posts={posts.filter((p) => p.video_url)} startId={reelId} onClose={() => setReelId(null)} />
+        <ReelViewer posts={posts.filter((p) => p.video_url)} startId={reelId} me={user.username} onChange={updatePost} onClose={() => setReelId(null)} />
       )}
 
       <BottomNav />
