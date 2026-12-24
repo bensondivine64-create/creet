@@ -1,5 +1,6 @@
 'use client';
 
+import { hasCache, useCachedState } from '@/lib/pageCache';
 import { optimizeImg } from '@/lib/img';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -327,25 +328,25 @@ function PostCtaBanner({ role }: { role: string | undefined }) {
 }
 
 export default function BrowsePage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const tabs = useMemo(() => tabsForRole(user?.role), [user?.role]);
 
-  const [tab, setTab] = useState<ListingKind>('gig');
-  const [hasSetDefault, setHasSetDefault] = useState(false);
+  const [tab, setTab] = useCachedState<ListingKind>('browse.tab', 'gig');
+  const [hasSetDefault, setHasSetDefault] = useCachedState('browse.ready', false);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(search), 300);
     return () => clearTimeout(t);
   }, [search]);
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [listings, setListings] = useCachedState<Listing[]>('browse.listings', []);
+  const [loading, setLoading] = useState(() => !hasCache('browse.listings'));
   const [error, setError] = useState('');
-  const [directory, setDirectory] = useState<DirectoryProfile[]>([]);
-  const [recommended, setRecommended] = useState<Listing[]>([]);
+  const [directory, setDirectory] = useCachedState<DirectoryProfile[]>('browse.directory', []);
+  const [recommended, setRecommended] = useCachedState<Listing[]>('browse.recommended', []);
 
   useEffect(() => {
-    if (hasSetDefault) return;
+    if (hasSetDefault || authLoading) return;
     if (user === null) {
       setHasSetDefault(true);
       return;
@@ -358,7 +359,7 @@ export default function BrowsePage() {
       }
       setHasSetDefault(true);
     }
-  }, [user, hasSetDefault]);
+  }, [user, authLoading, hasSetDefault]);
 
   useEffect(() => {
     if (!hasSetDefault) return;
@@ -440,7 +441,7 @@ export default function BrowsePage() {
         <div className="flex items-center gap-2">
           <NotificationBell />
           <Link
-            href="/login"
+            href={user ? '/profile' : '/login'}
             className="h-8 w-8 rounded-full bg-mist border border-line flex items-center justify-center text-fg/50 active:scale-95 transition-transform"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>

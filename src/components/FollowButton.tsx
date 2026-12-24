@@ -1,15 +1,16 @@
 'use client';
 
 // optimistic
+import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useEffect, useState } from 'react';
 import { followUser, unfollowUser, getFollowStatus } from '@/lib/network';
 import { useToast } from '@/contexts/ToastContext';
 
 export default function FollowButton({ userId }: { userId: number }) {
   const { showToast } = useToast();
-  const [following, setFollowing] = useState(false);
+  const [following, setFollowing] = useCachedState(`follow.${userId}`, false);
   const [loading, setLoading] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(() => hasCache(`follow.${userId}`));
 
   useEffect(() => {
     getFollowStatus(userId)

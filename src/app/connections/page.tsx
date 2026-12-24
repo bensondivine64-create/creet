@@ -1,5 +1,6 @@
 'use client';
 
+import { hasCache, useCachedState } from '@/lib/pageCache';
 import { optimizeImg } from '@/lib/img';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -59,11 +60,11 @@ function ConnectionsSkeleton() {
 
 export default function ConnectionsPage() {
   const { user, loading } = useRequireAnyAuth();
-  const [connections, setConnections] = useState<ConnectionUser[]>([]);
-  const [pending, setPending] = useState<ConnectionUser[]>([]);
-  const [feed, setFeed] = useState<Listing[]>([]);
-  const [dataLoading, setDataLoading] = useState(true);
-  const [suggested, setSuggested] = useState<SuggestedUser[]>([]);
+  const [connections, setConnections] = useCachedState<ConnectionUser[]>('connect.connections', []);
+  const [pending, setPending] = useCachedState<ConnectionUser[]>('connect.pending', []);
+  const [feed, setFeed] = useCachedState<Listing[]>('connect.feed', []);
+  const [dataLoading, setDataLoading] = useState(() => !hasCache('connect.connections'));
+  const [suggested, setSuggested] = useCachedState<SuggestedUser[]>('connect.suggested', []);
 
   function fetchFresh() {
     return Promise.all([getMyConnections(), getConnectionsFeed()]).then(([connRes, feedRes]) => {

@@ -1,6 +1,7 @@
 'use client';
 // inbox-v2
 
+import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -65,14 +66,14 @@ function InboxSkeleton() {
 
 export default function InboxPage() {
   const { user, loading: authLoading } = useRequireAnyAuth();
-  const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [conversations, setConversations] = useCachedState<Conversation[]>('inbox.list', []);
+  const [loading, setLoading] = useState(() => !hasCache('inbox.list'));
   const [error, setError] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
-  const [total, setTotal] = useState(0);
+  const [total, setTotal] = useCachedState('inbox.total', 0);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [supportHuman, setSupportHuman] = useState(false);
+  const [supportHuman, setSupportHuman] = useCachedState('inbox.human', false);
 
   const load = useCallback(async (silent: boolean) => {
     if (!silent) {
@@ -91,7 +92,7 @@ export default function InboxPage() {
   }, []);
 
   useEffect(() => {
-    if (user) load(false);
+    if (user) load(hasCache('inbox.list'));
   }, [user, load]);
 
   useEffect(() => {

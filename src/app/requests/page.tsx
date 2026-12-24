@@ -1,27 +1,25 @@
 'use client';
 
+import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getListings } from '@/lib/listings';
 import { Listing } from '@/types/listing';
 import { formatRelativeTime } from '@/lib/time';
 import { useRequireRole } from '@/contexts/useRequireRole';
-import { useAuth } from '@/contexts/AuthContext';
 import Avatar from '@/components/Avatar';
 
 export default function RequestsFeedPage() {
   const { user, loading: authLoading } = useRequireRole(['freelancer', 'vendor']);
-  const { logout } = useAuth();
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [listings, setListings] = useCachedState<Listing[]>('requests', []);
+  const [loading, setLoading] = useState(() => !hasCache('requests'));
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (!user) return;
-    setLoading(true);
     getListings({ kind: 'request' })
       .then((res) => setListings(res.listings))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Could not load requests'))
+      .catch((err) => { if (!hasCache('requests')) setError(err instanceof Error ? err.message : 'Could not load requests'); })
       .finally(() => setLoading(false));
   }, [user]);
 
@@ -33,9 +31,7 @@ export default function RequestsFeedPage() {
     <main className="min-h-screen bg-black">
       <header className="border-b border-line px-5 py-4 flex items-center justify-between">
         <span className="font-display text-lg font-bold tracking-tight text-fg">CREET</span>
-        <button onClick={logout} className="text-sm text-fg/50 hover:text-blue transition-colors">
-          Log out
-        </button>
+        <Link href="/browse" className="text-sm text-fg/50">← Back</Link>
       </header>
 
       <div className="max-w-2xl mx-auto px-5 py-6">

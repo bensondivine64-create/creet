@@ -1,5 +1,6 @@
 'use client';
 
+import { hasCache, useCachedState } from '@/lib/pageCache';
 import PageHeader from '@/components/PageHeader';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -61,7 +62,7 @@ export default function ProfilePage() {
   const { user, loading } = useRequireAnyAuth();
   const { refreshUser } = useAuth();
   const { showToast } = useToast();
-  const [connectionCount, setConnectionCount] = useState<number | null>(null);
+  const [connectionCount, setConnectionCount] = useCachedState<number | null>('profile.connections', null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
 

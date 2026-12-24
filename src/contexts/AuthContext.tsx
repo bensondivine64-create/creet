@@ -1,5 +1,6 @@
 'use client';
 
+import { clearPageCache } from '@/lib/pageCache';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiCall, ApiError } from '@/lib/api';
@@ -47,6 +48,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     let cancelled = false;
 
+    // show the saved account at once, then check it with the server
+    try {
+      const saved = localStorage.getItem('creet_user');
+      if (saved) {
+        setUser(JSON.parse(saved));
+        setLoading(false);
+      }
+    } catch {
+      // ignore a broken saved copy
+    }
+
     async function tryFetchMe(attempt: number) {
       try {
         const data = await apiCall<User>('/auth/me');
@@ -59,6 +71,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (err instanceof ApiError && err.status === 401) {
           localStorage.removeItem('creet_token');
+          localStorage.removeItem('creet_user');
+          clearPageCache();
+          setUser(null);
           setLoading(false);
           return;
         }
@@ -77,12 +92,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (user) localStorage.setItem('creet_user', JSON.stringify(user));
+  }, [user]);
+
   async function login(payload: LoginPayload) {
     const data = await apiCall<AuthResponse>('/auth/login', {
       method: 'POST',
       body: payload,
       auth: false,
     });
+    clearPageCache();
     localStorage.setItem('creet_token', data.access_token);
     setUser(data.user);
     return data;
@@ -103,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       body: payload,
       auth: false,
     });
+    clearPageCache();
     localStorage.setItem('creet_token', data.access_token);
     setUser(data.user);
     return data;
@@ -138,6 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       body: { credential, role },
       auth: false,
     });
+    clearPageCache();
     localStorage.setItem('creet_token', data.access_token);
     setUser(data.user);
     return data;
@@ -151,6 +173,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   function logout() {
     apiCall('/auth/logout', { method: 'POST', auth: false }).catch(() => {});
     localStorage.removeItem('creet_token');
+    localStorage.removeItem('creet_user');
+    clearPageCache();
     setUser(null);
     router.push('/');
   }

@@ -1,5 +1,6 @@
 'use client';
 
+import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useEffect, useState } from 'react';
 import { optimizeImg } from '@/lib/img';
 import Link from 'next/link';
@@ -90,10 +91,10 @@ export default function FreelancerHomePage() {
   const confirmDialog = useConfirm();
   const { showToast } = useToast();
 
-  const [requests, setRequests] = useState<Listing[]>([]);
-  const [myGigs, setMyGigs] = useState<Listing[]>([]);
-  const [directory, setDirectory] = useState<DirectoryProfile[]>([]);
-  const [sectionsLoading, setSectionsLoading] = useState(true);
+  const [requests, setRequests] = useCachedState<Listing[]>('fhome.requests', []);
+  const [myGigs, setMyGigs] = useCachedState<Listing[]>('fhome.myGigs', []);
+  const [directory, setDirectory] = useCachedState<DirectoryProfile[]>('fhome.directory', []);
+  const [sectionsLoading, setSectionsLoading] = useState(() => !hasCache('fhome.myGigs'));
   const [pendingId, setPendingId] = useState<number | null>(null);
 
   useEffect(() => {

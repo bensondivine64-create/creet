@@ -1,8 +1,8 @@
 'use client';
-// notif-v2
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useNotifications } from '@/contexts/NotificationsContext';
 import { useRequireAnyAuth } from '@/contexts/useRequireAnyAuth';
 import EmptyState from '@/components/EmptyState';
@@ -12,235 +12,131 @@ import FollowButton from '@/components/FollowButton';
 import PageLoader from '@/components/PageLoader';
 import BottomNav from '@/components/BottomNav';
 import { formatRelativeTime } from '@/lib/time';
+import { Notification } from '@/types/notification';
 
 type Actor = { id?: number; username: string; full_name: string; avatar?: string | null; verified?: boolean };
-type Kind = 'follow' | 'like' | 'comment' | 'other';
+type Kind = 'follow' | 'like' | 'comment' | 'news';
+type Tab = 'all' | 'activity' | 'follows';
 
 function kindOf(title: string): Kind {
   const t = title.toLowerCase();
-  if (t.includes('follow')) return 'follow';
-  if (/\blikes?\b/.test(t)) return 'like';
-  if (t.includes('comment')) return 'comment';
-  return 'other';
+  if (t.includes('follow') || t.includes('connect')) return 'follow';
+  if (/\blikes?\b|liked/.test(t)) return 'like';
+  if (t.includes('comment') || t.includes('repl')) return 'comment';
+  return 'news';
 }
 
-function dayKey(iso: string): 'Today' | 'Yesterday' | 'Earlier' {
-  const hasZone = /[zZ]$|[+-]\d{2}:?\d{2}$/.test(iso);
-  const t = new Date(hasZone ? iso : iso + 'Z').getTime();
-  const now = new Date();
-  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  if (t >= startToday) return 'Today';
-  if (t >= startToday - 86400000) return 'Yesterday';
-  return 'Earlier';
-}
+const ICONS: Record<Kind, { color: string; d: string }> = {
+  follow: { color: '#1D9BF0', d: 'M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-5 0-9 2.7-9 6v2h18v-2c0-3.3-4-6-9-6z' },
+  like: { color: '#F91880', d: 'M12 21s-9-5.4-9-12a5 5 0 019-3 5 5 0 019 3c0 6.6-9 12-9 12z' },
+  comment: { color: '#22C55E', d: 'M21 11.5a8.5 8.5 0 01-12.3 7.6L3 21l1.9-5.7A8.5 8.5 0 1121 11.5z' },
+  news: { color: '#8B5CF6', d: 'M12 2c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10z' },
+};
 
-function describe(body: string, actor: Actor | null, kind: Kind): { action: string; snippet: string | null } {
-  let rest = body || '';
+function textFor(n: Notification, actor: Actor | null, kind: Kind) {
+  let rest = n.body || '';
   if (actor) {
-    for (const prefix of [`${actor.full_name}: `, `${actor.full_name} `]) {
-      if (rest.startsWith(prefix)) {
-        rest = rest.slice(prefix.length);
-        break;
-      }
+    for (const p of [`${actor.full_name}: `, `${actor.full_name} `]) {
+      if (rest.startsWith(p)) { rest = rest.slice(p.length); break; }
     }
   }
-  if (kind === 'like' || kind === 'comment') {
-    const i = rest.indexOf(': ');
-    if (i !== -1) {
-      return { action: rest.slice(0, i), snippet: rest.slice(i + 2).replace(/^"|"$/g, '') };
-    }
+  const i = rest.indexOf(': ');
+  if ((kind === 'like' || kind === 'comment') && i !== -1) {
+    return { action: rest.slice(0, i), snippet: rest.slice(i + 2).replace(/^"|"$/g, '') };
   }
-  return { action: rest, snippet: null };
-}
-
-function KindBadge({ kind }: { kind: Kind }) {
-  const base = 'absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-2 border-black flex items-center justify-center';
-  if (kind === 'like') {
-    return (
-      <span className={`${base} bg-red-500 text-white`}>
-        <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 21s-6.7-4.35-9.3-8.1C.9 9.9 2 6 5.6 5.1c2-.5 3.9.4 5 2 .8-1.1 2.9-2.5 5-2 3.6.9 4.7 4.8 2.9 7.8C18.7 16.65 12 21 12 21z" />
-        </svg>
-      </span>
-    );
-  }
-  if (kind === 'follow') {
-    return (
-      <span className={`${base} bg-fg text-black`}>
-        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-      </span>
-    );
-  }
-  return (
-    <span className={`${base} bg-neutral-600 text-white`}>
-      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M21 11.5a8.4 8.4 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.4 8.4 0 01-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 01-.9-3.8A8.5 8.5 0 018.7 3.9a8.4 8.4 0 013.8-.9h.5a8.5 8.5 0 018 8v.5z" />
-      </svg>
-    </span>
-  );
-}
-
-function BellIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-    </svg>
-  );
+  return { action: rest, snippet: '' };
 }
 
 export default function NotificationsPage() {
+  const router = useRouter();
   const { user, loading: authLoading } = useRequireAnyAuth();
-  const { notifications, loading, loaded, refresh, markRead, markAllRead } = useNotifications();
-  const [filter, setFilter] = useState<'all' | 'unread'>('all');
-  const [loadError, setLoadError] = useState(false);
-
-  function load() {
-    setLoadError(false);
-    Promise.resolve(refresh()).catch(() => setLoadError(true));
-  }
+  const { notifications, loading, loaded, error, refresh, markRead, markAllRead } = useNotifications();
+  const [tab, setTab] = useState<Tab>('all');
 
   useEffect(() => {
-    if (user) load();
+    if (user) refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
-  const visible = useMemo(() => notifications.filter((n) => n.title !== 'New message'), [notifications]);
-  const unreadCount = visible.filter((n) => !n.read).length;
-  const shown = filter === 'unread' ? visible.filter((n) => !n.read) : visible;
+  if (authLoading || !user) return <PageLoader />;
 
-  const groups = useMemo(() => {
-    const order = ['Today', 'Yesterday', 'Earlier'] as const;
-    return order
-      .map((label) => ({ label, items: shown.filter((n) => dayKey(n.created_at) === label) }))
-      .filter((g) => g.items.length > 0);
-  }, [shown]);
+  const visible = notifications.filter((n) => n.title !== 'New message');
+  const unread = visible.some((n) => !n.read);
+  const shown = visible.filter((n) => {
+    const k = kindOf(n.title);
+    if (tab === 'follows') return k === 'follow';
+    if (tab === 'activity') return k === 'like' || k === 'comment';
+    return true;
+  });
 
-  if (authLoading) return <PageLoader />;
-
-  const showSkeleton = loading && !loaded && !loadError;
+  function open(n: Notification, actor: Actor | null) {
+    if (!n.read) markRead(n.id);
+    const to = n.link || (actor ? `/u/${actor.username}` : '');
+    if (to) router.push(to);
+  }
 
   return (
-    <main className="min-h-screen bg-black pb-28">
-      <div className="flex items-center justify-between px-5 py-4 safe-top">
-        <Link href="/browse" className="text-sm text-fg/50 hover:text-fg transition-colors">← Back</Link>
-        <span className="font-display text-lg font-bold text-fg">Notifications</span>
-        <button
-          onClick={markAllRead}
-          disabled={unreadCount === 0}
-          className="text-xs text-fg font-medium underline underline-offset-2 disabled:opacity-30 disabled:no-underline"
-        >
-          Mark all read
-        </button>
-      </div>
-
-      <div className="flex gap-2 px-5 pb-3">
-        {(['all', 'unread'] as const).map((f) => (
-          <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={`ripple px-4 py-2 rounded-full text-sm font-semibold active:scale-[0.95] transition-transform ${
-              filter === f ? 'bg-blue text-black' : 'bg-mist border border-line text-fg/70'
-            }`}
-          >
-            {f === 'all' ? 'All' : `Unread${unreadCount > 0 ? ` (${unreadCount})` : ''}`}
-          </button>
-        ))}
-      </div>
-
-      {showSkeleton && (
-        <div className="px-5 space-y-2.5 pt-1">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="flex items-center gap-3 rounded-2xl bg-mist border border-line p-3.5 animate-pulse">
-              <div className="h-[46px] w-[46px] rounded-full bg-line/20 shrink-0" />
-              <div className="flex-1 space-y-2">
-                <div className="h-3 w-3/4 bg-line/20 rounded" />
-                <div className="h-2.5 w-1/4 bg-line/20 rounded" />
-              </div>
-            </div>
-          ))}
+    <main className="min-h-screen bg-black pb-32">
+      <header className="sticky top-0 z-20 border-b border-line bg-black/90 backdrop-blur-xl safe-top">
+        <div className="mx-auto max-w-2xl">
+          <div className="grid grid-cols-[40px_1fr_40px] items-center px-4 py-2.5">
+            <Link href="/profile" aria-label="Your profile"><Avatar avatar={user.avatar} name={user.full_name} size={34} /></Link>
+            <h1 className="text-center font-display text-[17px] font-bold text-fg">Notifications</h1>
+            <Link href="/settings/notifications" aria-label="Notification settings" className="flex justify-end text-fg">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round">
+                <path d="M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM10.3 2h3.400l.5 2.7 2 1.200 2.600-.9 1.700 3-2.100 1.800v2.4l2.100 1.800-1.700 3-2.600-.9-2 1.200-.5 2.700h-3.400l-.5-2.700-2-1.2-2.600.9-1.700-3 2.100-1.800v-2.4L3.500 8l1.700-3 2.600.9 2-1.2z" />
+              </svg>
+            </Link>
+          </div>
+          <div className="grid grid-cols-3">
+            {([['all', 'All'], ['activity', 'Activity'], ['follows', 'Follows']] as [Tab, string][]).map(([v, label]) => (
+              <button key={v} type="button" onClick={() => setTab(v)} className={`flex justify-center pt-2 text-[15px] font-semibold ${tab === v ? 'text-fg' : 'text-muted'}`}>
+                <span className={`border-b-[3px] px-1 pb-2.5 ${tab === v ? 'border-fg' : 'border-transparent'}`}>{label}</span>
+              </button>
+            ))}
+          </div>
         </div>
-      )}
+      </header>
 
-      {!showSkeleton && loadError && visible.length === 0 && (
-        <EmptyState icon="bell" title="Couldn't load notifications" subtitle="Check your connection and try again." onRetry={load} />
-      )}
-
-      {!showSkeleton && !loadError && loaded && shown.length === 0 && (
-        <EmptyState
-          icon="bell"
-          title={filter === 'unread' ? "You're all caught up" : 'No notifications yet'}
-          subtitle={
-            filter === 'unread'
-              ? 'No unread notifications.'
-              : "When someone follows you or likes your post, you'll see it here."
-          }
-        />
-      )}
-
-      {!showSkeleton &&
-        groups.map((g) => (
-          <section key={g.label} className="px-5 pt-3">
-            <h2 className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">{g.label}</h2>
-            <div className="space-y-2">
-              {g.items.map((n) => {
-                const actor = (n.actor ?? null) as unknown as Actor | null;
-                const kind = kindOf(n.title);
-                const { action, snippet } = describe(n.body, actor, kind);
-                return (
-                  <div
-                    key={n.id}
-                    className={`flex items-center gap-3 rounded-2xl px-3.5 py-3 transition-colors ${
-                      n.read ? 'active:bg-mist/60' : 'bg-mist border border-line card-elevated'
-                    }`}
-                  >
-                    {actor ? (
-                      <Link
-                        href={`/u/${actor.username}`}
-                        onClick={() => !n.read && markRead(n.id)}
-                        aria-label={`View ${actor.full_name}'s profile`}
-                        className="relative shrink-0"
-                      >
-                        <Avatar avatar={actor.avatar} name={actor.full_name} size={46} />
-                        <KindBadge kind={kind} />
-                      </Link>
-                    ) : (
-                      <span className="h-[46px] w-[46px] rounded-full bg-mist border border-line flex items-center justify-center text-fg/60 shrink-0">
-                        <BellIcon />
-                      </span>
-                    )}
-
-                    <Link
-                      href={n.link || '#'}
-                      onClick={() => !n.read && markRead(n.id)}
-                      className="min-w-0 flex-1 active:opacity-70 transition-opacity"
-                    >
-                      <div className={`text-sm leading-snug ${n.read ? 'text-fg/70' : 'text-fg'}`}>
-                        <span className="font-semibold text-fg inline-flex items-center gap-1">
-                          {actor ? actor.full_name : n.title}
-                          {actor?.verified && <VerifiedBadge size={11} />}
-                        </span>{' '}
-                        <span>{action}</span>
-                      </div>
-                      {snippet && (
-                        <p className="mt-1 text-xs text-fg/50 line-clamp-2 border-l-2 border-line pl-2">{snippet}</p>
-                      )}
-                      <div className="text-xs text-fg/40 mt-1">{formatRelativeTime(n.created_at)}</div>
-                    </Link>
-
-                    {kind === 'follow' && actor?.id && actor.verified ? (
-                      <FollowButton userId={actor.id} />
-                    ) : (
-                      !n.read && <span className="h-2.5 w-2.5 rounded-full bg-blue shrink-0" aria-label="Unread" />
-                    )}
-                  </div>
-                );
-              })}
+      <div className="mx-auto max-w-2xl">
+        {unread && (
+          <button type="button" onClick={markAllRead} className="block w-full border-b border-line px-4 py-2.5 text-right text-xs font-semibold text-muted">Mark all as read</button>
+        )}
+        {loading && !loaded && <p className="py-12 text-center text-sm text-muted">Loading...</p>}
+        {error && visible.length === 0 && (
+          <EmptyState icon="bell" title="Couldn't load notifications" subtitle="Check your connection and try again." onRetry={refresh} />
+        )}
+        {loaded && shown.length === 0 && (
+          <EmptyState icon="bell" title="Nothing here yet" subtitle="Follows, likes and comments will show up here." />
+        )}
+        {shown.map((n) => {
+          const actor = (n.actor ?? null) as Actor | null;
+          const kind = kindOf(n.title);
+          const { action, snippet } = textFor(n, actor, kind);
+          const icon = ICONS[kind];
+          return (
+            <div key={n.id} role="button" tabIndex={0} onClick={() => open(n, actor)}
+              className={`flex cursor-pointer gap-3 border-b border-line px-4 py-3 active:bg-white/5 ${n.read ? '' : 'bg-[#1D9BF0]/10'}`}>
+              <div className="flex w-9 shrink-0 justify-end pt-1">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill={icon.color}><path d={icon.d} /></svg>
+              </div>
+              <div className="min-w-0 flex-1">
+                {actor && <Avatar avatar={actor.avatar} name={actor.full_name} size={34} />}
+                <p className="mt-1.5 text-[15px] leading-snug text-fg/85">
+                  <span className="font-bold text-fg">{actor ? actor.full_name : n.title}</span>
+                  {actor?.verified && <span className="ml-1 inline-block align-middle"><VerifiedBadge size={13} /></span>}{' '}
+                  {action}
+                  <span className="text-muted"> · {formatRelativeTime(n.created_at)}</span>
+                </p>
+                {snippet && <p className="mt-0.5 line-clamp-2 text-[14px] text-muted">{snippet}</p>}
+              </div>
+              {kind === 'follow' && actor?.id ? (
+                <div className="shrink-0 self-center" onClick={(e) => e.stopPropagation()}><FollowButton userId={actor.id} /></div>
+              ) : null}
             </div>
-          </section>
-        ))}
-
+          );
+        })}
+      </div>
       <BottomNav />
     </main>
   );

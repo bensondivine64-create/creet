@@ -1,5 +1,6 @@
 'use client';
 
+import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useEffect, useState } from 'react';
 import { optimizeImg } from '@/lib/img';
 import Link from 'next/link';
@@ -91,10 +92,10 @@ export default function VendorHomePage() {
   const confirmDialog = useConfirm();
   const { showToast } = useToast();
 
-  const [requests, setRequests] = useState<Listing[]>([]);
-  const [myProducts, setMyProducts] = useState<Listing[]>([]);
-  const [directory, setDirectory] = useState<DirectoryProfile[]>([]);
-  const [sectionsLoading, setSectionsLoading] = useState(true);
+  const [requests, setRequests] = useCachedState<Listing[]>('vhome.requests', []);
+  const [myProducts, setMyProducts] = useCachedState<Listing[]>('vhome.myProducts', []);
+  const [directory, setDirectory] = useCachedState<DirectoryProfile[]>('vhome.directory', []);
+  const [sectionsLoading, setSectionsLoading] = useState(() => !hasCache('vhome.myProducts'));
   const [pendingId, setPendingId] = useState<number | null>(null);
 
   useEffect(() => {

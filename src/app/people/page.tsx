@@ -1,5 +1,6 @@
 'use client';
 
+import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { searchPeople, PersonResult } from '@/lib/network';
@@ -38,8 +39,8 @@ export default function PeoplePage() {
   const { user, loading: authLoading } = useRequireAnyAuth();
   const [query, setQuery] = useState('');
   const [role, setRole] = useState('');
-  const [results, setResults] = useState<PersonResult[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [results, setResults] = useCachedState<PersonResult[]>(`people.${role}.${query.trim()}`, []);
+  const [loading, setLoading] = useState(() => !hasCache('people..'));
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const reqId = useRef(0);
@@ -47,7 +48,7 @@ export default function PeoplePage() {
   useEffect(() => {
     if (!user) return;
     const id = ++reqId.current;
-    setLoading(true);
+    setLoading(!hasCache(`people.${role}.${query.trim()}`));
     setError(false);
     const t = setTimeout(() => {
       searchPeople({ q: query.trim(), role })

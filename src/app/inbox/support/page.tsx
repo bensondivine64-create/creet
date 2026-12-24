@@ -1,5 +1,6 @@
 'use client';
 
+import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRequireAnyAuth } from '@/contexts/useRequireAnyAuth';
@@ -19,7 +20,7 @@ interface Data {
 export default function SupportPage() {
   const { user, loading: authLoading } = useRequireAnyAuth();
   const { showToast } = useToast();
-  const [data, setData] = useState<Data | null>(null);
+  const [data, setData] = useCachedState<Data | null>('support', null);
   const [pending, setPending] = useState<ChatMsg | null>(null);
   const [reply, setReply] = useState<{ id: number; name: string; text: string } | null>(null);
   const [ending, setEnding] = useState(false);

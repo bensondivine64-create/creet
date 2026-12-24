@@ -1,7 +1,9 @@
 'use client';
 
 import { optimizeImg } from '@/lib/img';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { hasCache, useCachedState } from '@/lib/pageCache';
+import { useConfirm } from '@/contexts/ConfirmContext';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -24,20 +26,23 @@ import { formatRelativeTime } from '@/lib/time';
 
 function FeedSkeleton() {
   return (
-    <div className="px-5 space-y-3">
+    <div>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="ripple card-elevated bg-mist border border-line rounded-2xl p-4 animate-pulse">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="h-9 w-9 rounded-full bg-line/20" />
-            <div className="h-3 w-24 bg-line/20 rounded" />
+        <div key={i} className="flex gap-3 border-b border-line px-4 py-4 animate-pulse">
+          <div className="h-11 w-11 shrink-0 rounded-full bg-white/10" />
+          <div className="flex-1 space-y-2">
+            <div className="h-3 w-32 rounded bg-white/10" />
+            <div className="h-3 w-full rounded bg-white/10" />
+            <div className="h-3 w-2/3 rounded bg-white/10" />
           </div>
-          <div className="h-3 w-full bg-line/20 rounded mb-1.5" />
-          <div className="h-3 w-2/3 bg-line/20 rounded" />
         </div>
       ))}
     </div>
   );
 }
+
+type FeedTab = 'all' | 'freelancer' | 'vendor' | 'video';
+const TABS: [FeedTab, string][] = [['all', 'For you'], ['freelancer', 'Freelancers'], ['vendor', 'Vendors'], ['video', 'Videos']];
 
 function HeartIcon({ filled }: { filled: boolean }) {
   return (
@@ -57,6 +62,8 @@ function CommentIcon() {
 
 function PostCard({ post, isMine, onDelete, onPlay, onChange }: { post: NetworkPost; isMine: boolean; onDelete: (id: number) => void; onPlay: (id: number) => void; onChange: (id: number, patch: Partial<NetworkPost>) => void }) {
   const { showToast } = useToast();
+  const confirmDialog = useConfirm();
+  const [expanded, setExpanded] = useState(false);
   const liked = post.liked_by_me;
   const setLiked = (v: boolean) => onChange(post.id, { liked_by_me: v });
   const likeCount = post.like_count;
@@ -131,60 +138,54 @@ function PostCard({ post, isMine, onDelete, onPlay, onChange }: { post: NetworkP
     }
   }
 
+  const long = post.content.length > 280;
+
   return (
-    <div className="ripple card-elevated bg-mist border border-line rounded-2xl p-4">
-      <div className="flex items-start justify-between gap-2">
-        <Link href={`/u/${post.author.username}`} className="flex items-center gap-2.5 min-w-0">
-          <Avatar avatar={post.author.avatar} name={post.author.full_name} size={36} />
-          <div className="min-w-0">
-            <div className="flex items-center gap-1">
-              <span className="text-sm font-semibold text-fg truncate">{post.author.full_name}</span>
-              {post.author.verified && <VerifiedBadge size={11} />}
-            </div>
-            <div className="flex items-center gap-1.5 text-xs text-muted">
-              <span className="capitalize">{post.author.role}</span>
-              <span>·</span>
-              <span>{formatRelativeTime(post.created_at)}</span>
-            </div>
+    <article className="flex gap-3 border-b border-line px-4 py-3">
+      <Link href={`/u/${post.author.username}`} className="shrink-0 self-start">
+        <Avatar avatar={post.author.avatar} name={post.author.full_name} size={44} />
+      </Link>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1 text-[15px] leading-5">
+          <Link href={`/u/${post.author.username}`} className="truncate font-bold text-fg">{post.author.full_name}</Link>
+          {post.author.verified && <VerifiedBadge size={14} />}
+          <span className="min-w-0 truncate text-muted">@{post.author.username}</span>
+          <span className="shrink-0 text-muted">· {formatRelativeTime(post.created_at)}</span>
+          {isMine && (
+            <button type="button" onClick={async () => { if (await confirmDialog({ title: 'Delete this post?', description: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) onDelete(post.id); }} aria-label="Delete post" className="ml-auto shrink-0 pl-2 text-muted">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+            </button>
+          )}
+        </div>
+
+        {post.content && <p className={`mt-0.5 whitespace-pre-wrap break-words text-[15px] leading-[1.4] text-fg/90 ${long && !expanded ? 'line-clamp-6' : ''}`}>{post.content}</p>}
+        {long && !expanded && <button type="button" onClick={() => setExpanded(true)} className="text-[15px] text-[#1D9BF0]">Show more</button>}
+
+        {post.image_url && (
+          <div className="mt-2.5 overflow-hidden rounded-2xl border border-line">
+            <ViewableImage src={post.image_url} alt="" imgClassName="w-full max-h-96 object-cover" />
           </div>
-        </Link>
-        {isMine && (
-          <button onClick={() => onDelete(post.id)} className="text-xs text-muted hover:text-red-400 shrink-0">
-            Delete
-          </button>
         )}
-      </div>
+        {post.video_url && (
+          <div className="mt-2.5 overflow-hidden rounded-2xl border border-line bg-black">
+            <FeedVideo src={post.video_url} onOpen={() => onPlay(post.id)} />
+          </div>
+        )}
+        {post.file_url && <FileAttachment url={post.file_url} name={post.file_name} />}
 
-      <p className="text-sm text-fg/80 leading-relaxed mt-3 whitespace-pre-wrap">{post.content}</p>
-
-      {post.image_url && (
-        <div className="mt-3 rounded-xl overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <ViewableImage src={post.image_url} alt="" imgClassName="w-full max-h-96 object-cover" />
+        <div className="mt-2 flex items-center justify-between pr-6 text-muted">
+          <button type="button" onClick={toggleComments} aria-label="Comments" className="flex h-8 items-center gap-1.5">
+            <CommentIcon />
+            <span className="text-[13px]">{commentCount > 0 ? commentCount : ''}</span>
+          </button>
+          <button type="button" onClick={toggleLike} disabled={likeLoading} aria-label="Like" className="flex h-8 items-center gap-1.5 active:scale-90 transition-transform">
+            <HeartIcon filled={liked} />
+            <span className={`text-[13px] ${liked ? 'text-red-400' : ''}`}>{likeCount > 0 ? likeCount : ''}</span>
+          </button>
+          <button type="button" onClick={sharePost} aria-label="Share" className="flex h-8 items-center">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.600 13.500l6.800 4M15.400 6.500l-6.800 4" /></svg>
+          </button>
         </div>
-      )}
-
-      {post.video_url && (
-        <div className="mt-3 rounded-xl overflow-hidden bg-black">
-          <FeedVideo src={post.video_url} onOpen={() => onPlay(post.id)} />
-        </div>
-      )}
-
-      {post.file_url && <FileAttachment url={post.file_url} name={post.file_name} />}
-
-      <div className="flex items-center gap-5 mt-3.5 pt-3 border-t border-line">
-        <button onClick={toggleLike} disabled={likeLoading} className="flex items-center gap-1.5 active:scale-95 transition-transform disabled:opacity-50">
-          <HeartIcon filled={liked} />
-          <span className={`text-xs font-medium ${liked ? 'text-red-400' : 'text-muted'}`}>{likeCount > 0 ? likeCount : 'Like'}</span>
-        </button>
-        <button onClick={toggleComments} className="flex items-center gap-1.5 text-muted active:scale-95 transition-transform">
-          <CommentIcon />
-          <span className="text-xs font-medium">{commentCount > 0 ? commentCount : 'Comment'}</span>
-        </button>
-        <button type="button" onClick={sharePost} className="flex items-center gap-1.5 text-muted active:scale-95 transition-transform">
-          <span className="text-xs font-medium">↗ Share</span>
-        </button>
-      </div>
 
       {showComments && (
         <div className="mt-3 pt-3 border-t border-line space-y-3">
@@ -218,7 +219,8 @@ function PostCard({ post, isMine, onDelete, onPlay, onChange }: { post: NetworkP
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </article>
   );
 }
 
@@ -226,10 +228,11 @@ export default function NetworkFeedPage() {
   const { user, loading: authLoading } = useRequireAnyAuth();
   const { showToast } = useToast();
 
-  const [posts, setPosts] = useState<NetworkPost[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [suggested, setSuggested] = useState<SuggestedUser[]>([]);
-  const [hasMore, setHasMore] = useState(false);
+  const [posts, setPosts] = useCachedState<NetworkPost[]>('feed.posts', []);
+  const [loading, setLoading] = useState(() => !hasCache('feed.posts'));
+  const [suggested, setSuggested] = useCachedState<SuggestedUser[]>('feed.suggested', []);
+  const [hasMore, setHasMore] = useCachedState('feed.more', false);
+  const [tab, setTab] = useCachedState<FeedTab>('feed.tab', 'all');
   const [loadingMore, setLoadingMore] = useState(false);
   const [showSuggested, setShowSuggested] = useState(true);
   const router = useRouter();
@@ -245,7 +248,11 @@ export default function NetworkFeedPage() {
   useEffect(() => {
     if (!user) return;
     getNetworkFeed({ limit: 30 })
-      .then((res) => { setPosts(res.posts); setHasMore(res.posts.length >= 30); })
+      .then((res) => {
+        const ids = new Set(res.posts.map((p) => p.id));
+        setPosts((prev) => [...res.posts, ...prev.slice(30).filter((p) => !ids.has(p.id))]);
+        setHasMore(res.posts.length >= 30);
+      })
       .catch(() => {})
       .finally(() => setLoading(false));
     getWhoToFollow(10)
@@ -287,93 +294,83 @@ export default function NetworkFeedPage() {
   if (authLoading || !user) {
     return (
       <main className="min-h-screen bg-black pb-40">
-        <div className="flex items-center justify-between px-5 pt-5 pb-4 safe-top animate-pulse">
-          <div className="h-6 w-20 bg-line/20 rounded" />
-        </div>
+        <div className="h-24 safe-top" />
         <FeedSkeleton />
       </main>
     );
   }
 
+  const shown = posts.filter((p) => (tab === 'all' ? true : tab === 'video' ? !!p.video_url : p.author.role === tab));
+
+  const whoToFollow = showSuggested && suggested.length > 0 && tab === 'all' && (
+    <div className="border-b border-line py-3">
+      <h2 className="mb-3 px-4 font-display text-base font-bold text-fg">Who to follow</h2>
+      <div className="flex gap-3 overflow-x-auto px-4 scrollbar-hide">
+        {suggested.map((s) => (
+          <div key={s.id} className="flex w-40 shrink-0 flex-col items-center rounded-2xl border border-line p-3.5 text-center">
+            <Link href={`/u/${s.username}`} className="flex max-w-full flex-col items-center">
+              <Avatar avatar={s.avatar} name={s.full_name} size={52} />
+              <span className="mt-2 flex max-w-full items-center gap-1">
+                <span className="truncate text-sm font-bold text-fg">{s.full_name}</span>
+                {s.verified && <VerifiedBadge size={11} />}
+              </span>
+              <span className="text-xs capitalize text-muted">{s.role}</span>
+            </Link>
+            <div className="mt-2.5"><FollowButton userId={s.id} /></div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
   return (
     <main className="min-h-screen bg-black pb-40">
-      <div className="flex items-center justify-between px-5 pt-5 pb-4 safe-top">
-        <span className="font-display text-xl font-bold tracking-tight text-fg">My Feed</span>
-        <NotificationBell />
-      </div>
-
-      <div className="px-5 pb-5">
-        <Link href="/feed/new" className="ripple card-elevated bg-mist border border-line rounded-2xl p-3.5 flex items-center gap-3">
-          <Avatar avatar={user.avatar} name={user.full_name} size={36} />
-          <span className="flex-1 rounded-full border border-line bg-black/40 px-4 py-2.5 text-sm text-fg/40 truncate">Share an update...</span>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="text-muted shrink-0">
-            <rect x="3" y="5" width="18" height="14" rx="2" />
-            <circle cx="8.5" cy="10.5" r="1.5" />
-            <path strokeLinecap="round" strokeLinejoin="round" d="M21 15l-5-5L5 19" />
-          </svg>
-        </Link>
-      </div>
-
-      {showSuggested && suggested.length > 0 && (
-        <div className="pb-5">
-          <h2 className="px-5 font-display font-bold text-fg text-base mb-3">Who to follow</h2>
-          <div className="flex gap-3 overflow-x-auto px-5 pb-1 scrollbar-hide">
-            {suggested.map((s) => (
-              <div key={s.id} className="shrink-0 w-40 ripple card-elevated bg-mist border border-line rounded-2xl p-3.5 flex flex-col items-center text-center">
-                <Link href={`/u/${s.username}`} className="flex flex-col items-center">
-                  <Avatar avatar={s.avatar} name={s.full_name} size={44} />
-                  <div className="flex items-center gap-1 mt-2 max-w-full">
-                    <span className="text-xs font-semibold text-fg truncate">{s.full_name}</span>
-                    {s.verified && <VerifiedBadge size={10} />}
-                  </div>
-                  <span className="text-[10px] text-muted capitalize">{s.role}</span>
-                </Link>
-                <div className="mt-2.5">
-                  <FollowButton userId={s.id} />
-                </div>
-              </div>
+      <header className="sticky top-0 z-20 border-b border-line bg-black/90 backdrop-blur-xl safe-top">
+        <div className="mx-auto max-w-2xl">
+          <div className="grid grid-cols-[40px_1fr_40px] items-center px-4 py-2.5">
+            <Link href="/profile" aria-label="Your profile"><Avatar avatar={user.avatar} name={user.full_name} size={34} /></Link>
+            <span className="text-center font-display text-lg font-extrabold tracking-tight text-fg">CREET</span>
+            <div className="flex justify-end"><NotificationBell /></div>
+          </div>
+          <div className="flex overflow-x-auto scrollbar-hide">
+            {TABS.map(([v, label]) => (
+              <button key={v} type="button" onClick={() => setTab(v)} className={`flex flex-1 justify-center px-3 pt-2 text-[15px] font-semibold ${tab === v ? 'text-fg' : 'text-muted'}`}>
+                <span className={`whitespace-nowrap border-b-[3px] pb-2.5 ${tab === v ? 'border-fg' : 'border-transparent'}`}>{label}</span>
+              </button>
             ))}
           </div>
         </div>
-      )}
+      </header>
 
-      {loading && <FeedSkeleton />}
+      <div className="mx-auto max-w-2xl">
+        <Link href="/feed/new" className="flex items-center gap-3 border-b border-line px-4 py-3">
+          <Avatar avatar={user.avatar} name={user.full_name} size={44} />
+          <span className="flex-1 text-[15px] text-muted">What&apos;s new?</span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="text-muted"><path strokeLinecap="round" strokeLinejoin="round" d="M3 5h18v14H3zM8.500 12a1.500 1.500 0 100-3 1.500 1.500 0 000 3zM21 15l-5-5L5 19" /></svg>
+        </Link>
 
-      {!loading && posts.length === 0 && (
-        <EmptyState
-          icon="inbox"
-          title="Your feed is empty"
-          subtitle="Follow people on CREET to see their updates here, or share your own."
-        />
-      )}
+        {loading && <FeedSkeleton />}
+        {!loading && shown.length === 0 && (
+          <>
+            {whoToFollow}
+            <EmptyState icon="inbox" title={tab === 'all' ? 'Your feed is empty' : 'Nothing here yet'} subtitle="Follow people on CREET to see their updates, or share your own." />
+          </>
+        )}
+        {shown.map((post, i) => (
+          <Fragment key={post.id}>
+            <PostCard post={post} isMine={post.author.username === user.username} onDelete={handleDelete} onPlay={setReelId} onChange={updatePost} />
+            {i === Math.min(2, shown.length - 1) && whoToFollow}
+          </Fragment>
+        ))}
 
-      {!loading && posts.length > 0 && (
-        <div className="px-5 space-y-3">
-          {posts.map((post) => (
-            <PostCard
-              key={post.id}
-              post={post}
-              isMine={post.author.username === user.username}
-              onDelete={handleDelete}
-              onPlay={setReelId}
-              onChange={updatePost}
-            />
-          ))}
-        </div>
-      )}
-
-      {!loading && hasMore && (
-        <div className="px-5 py-6 text-center">
-          <button
-            type="button"
-            onClick={loadMore}
-            disabled={loadingMore}
-            className="ripple card-elevated bg-mist border border-line text-fg text-sm font-semibold rounded-full px-6 py-2.5 active:scale-[0.96] transition-transform disabled:opacity-60"
-          >
-            {loadingMore ? 'Loading...' : 'Load more posts'}
-          </button>
-        </div>
-      )}
+        {!loading && hasMore && (
+          <div className="px-5 py-6 text-center">
+            <button type="button" onClick={loadMore} disabled={loadingMore} className="rounded-full border border-line px-6 py-2.5 text-sm font-semibold text-fg disabled:opacity-60">
+              {loadingMore ? 'Loading...' : 'Load more posts'}
+            </button>
+          </div>
+        )}
+      </div>
 
       {reelId !== null && (
         <ReelViewer posts={posts.filter((p) => p.video_url)} startId={reelId} me={user.username} onChange={updatePost} onClose={() => setReelId(null)} />

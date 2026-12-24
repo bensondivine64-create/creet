@@ -1,7 +1,12 @@
+// The server sends UTC times without a timezone mark, so add it.
+export function parseTime(iso: string): Date {
+  const hasZone = /[zZ]$|[+-]\d{2}:?\d{2}$/.test(iso);
+  return new Date(hasZone || !iso.includes('T') ? iso : iso + 'Z');
+}
+
 export function formatRelativeTime(iso: string): string {
-  const date = new Date(iso);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
+  const date = parseTime(iso);
+  const diffMs = Date.now() - date.getTime();
   const diffMin = Math.floor(diffMs / 60000);
   const diffHr = Math.floor(diffMin / 60);
   const diffDay = Math.floor(diffHr / 24);

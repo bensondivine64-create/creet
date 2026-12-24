@@ -1,5 +1,6 @@
 'use client';
 
+import { hasCache, useCachedState } from '@/lib/pageCache';
 import PageHeader from '@/components/PageHeader';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -13,8 +14,8 @@ import PageLoader from '@/components/PageLoader';
 export default function BlockedAccountsPage() {
   const { user, loading } = useRequireAnyAuth();
   const { showToast } = useToast();
-  const [blocked, setBlocked] = useState<BlockedUser[]>([]);
-  const [listLoading, setListLoading] = useState(true);
+  const [blocked, setBlocked] = useCachedState<BlockedUser[]>('blocked', []);
+  const [listLoading, setListLoading] = useState(() => !hasCache('blocked'));
   const [unblockingId, setUnblockingId] = useState<number | null>(null);
 
   useEffect(() => {

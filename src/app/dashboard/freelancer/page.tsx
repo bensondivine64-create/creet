@@ -1,5 +1,6 @@
 'use client';
 
+import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
@@ -17,8 +18,8 @@ export default function FreelancerDashboard() {
   const { logout } = useAuth();
   const confirmDialog = useConfirm();
   const { showToast } = useToast();
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [listingsLoading, setListingsLoading] = useState(true);
+  const [listings, setListings] = useCachedState<Listing[]>('mine', []);
+  const [listingsLoading, setListingsLoading] = useState(() => !hasCache('mine'));
 
   useEffect(() => {
     if (!user) return;

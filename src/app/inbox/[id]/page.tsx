@@ -1,5 +1,6 @@
 'use client';
 
+import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -18,10 +19,10 @@ interface Participant {
 export default function ConversationPage() {
   const { user, loading: authLoading } = useRequireAnyAuth();
   const id = useParams().id as string;
-  const [messages, setMessages] = useState<ChatMsg[]>([]);
-  const [other, setOther] = useState<Participant | null>(null);
+  const [messages, setMessages] = useCachedState<ChatMsg[]>(`chat.${id}`, []);
+  const [other, setOther] = useCachedState<Participant | null>(`chatwith.${id}`, null);
   const [reply, setReply] = useState<{ id: number; name: string; text: string } | null>(null);
-  const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
+  const [state, setState] = useState<'loading' | 'ok' | 'error'>(() => (hasCache(`chat.${id}`) ? 'ok' : 'loading'));
 
   const load = useCallback(async () => {
     const res = await getChat<{ messages: ChatMsg[]; participant: Participant | null }>(`/chat/${id}`);

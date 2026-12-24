@@ -1,5 +1,6 @@
 'use client';
 
+import { hasCache, useCachedState } from '@/lib/pageCache';
 import { optimizeImg } from '@/lib/img';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -37,7 +38,7 @@ function SearchPageInner() {
   const [priceBucket, setPriceBucket] = useState<PriceBucket | null>(null);
   const [shopByMode, setShopByMode] = useState<ShopByMode>('none');
 
-  const [results, setResults] = useState<Listing[]>([]);
+  const [results, setResults] = useCachedState<Listing[]>(`search.${tab}.${category}.${query.trim()}`, []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -48,7 +49,7 @@ function SearchPageInner() {
 
   useEffect(() => {
     let ignore = false;
-    setLoading(true);
+    setLoading(!hasCache(`search.${tab}.${category}.${query.trim()}`));
     setError('');
     const timeout = setTimeout(() => {
       getListings({ kind: tab, search: query.trim() || undefined, category: category || undefined })

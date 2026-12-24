@@ -1,5 +1,6 @@
 'use client';
 
+import { hasCache, useCachedState } from '@/lib/pageCache';
 import { optimizeImg } from '@/lib/img';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -95,24 +96,24 @@ export default function PublicProfilePage() {
   const router = useRouter();
   const username = params.username as string;
 
-  const [profile, setProfile] = useState<PublicProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [profile, setProfile] = useCachedState<PublicProfile | null>(`u.profile.${username}`, null);
+  const [loading, setLoading] = useState(() => !hasCache(`u.profile.${username}`));
   const [error, setError] = useState('');
   const [showReport, setShowReport] = useState(false);
   const { user: viewer } = useAuth();
   const { showToast } = useToast();
-  const [connStatus, setConnStatus] = useState<ConnectionStatus>('none');
-  const [connId, setConnId] = useState<number | undefined>(undefined);
+  const [connStatus, setConnStatus] = useCachedState<ConnectionStatus>(`u.connStatus.${username}`, 'none');
+  const [connId, setConnId] = useCachedState<number | undefined>(`u.connId.${username}`, undefined);
   const [connLoading, setConnLoading] = useState(false);
 
-  const [iBlockedThem, setIBlockedThem] = useState(false);
-  const [theyBlockedMe, setTheyBlockedMe] = useState(false);
+  const [iBlockedThem, setIBlockedThem] = useCachedState(`u.iBlockedThem.${username}`, false);
+  const [theyBlockedMe, setTheyBlockedMe] = useCachedState(`u.theyBlockedMe.${username}`, false);
   const [blockLoading, setBlockLoading] = useState(false);
 
   useEffect(() => {
     getPublicProfile(username)
       .then(setProfile)
-      .catch((err) => setError(err instanceof Error ? err.message : 'Could not load profile'))
+      .catch((err) => { if (!hasCache(`u.profile.${username}`)) setError(err instanceof Error ? err.message : 'Could not load profile'); })
       .finally(() => setLoading(false));
   }, [username]);
 

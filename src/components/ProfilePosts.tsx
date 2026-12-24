@@ -1,5 +1,6 @@
 'use client';
 
+import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useEffect, useState } from 'react';
 import { getUserPosts, NetworkPost } from '@/lib/network';
 import { formatRelativeTime } from '@/lib/time';
@@ -8,7 +9,7 @@ import ViewableImage from '@/components/ViewableImage';
 import FileAttachment from '@/components/FileAttachment';
 
 export default function ProfilePosts({ username }: { username: string }) {
-  const [posts, setPosts] = useState<NetworkPost[] | null>(null);
+  const [posts, setPosts] = useCachedState<NetworkPost[] | null>(`posts.${username}`, null);
 
   useEffect(() => {
     getUserPosts(username)

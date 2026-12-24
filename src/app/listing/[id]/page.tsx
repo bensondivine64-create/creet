@@ -1,5 +1,6 @@
 'use client';
 
+import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -61,16 +62,16 @@ export default function ListingDetailPage() {
   const { showToast } = useToast();
   const confirmDialog = useConfirm();
 
-  const [listing, setListing] = useState<Listing | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [listing, setListing] = useCachedState<Listing | null>(`listing.${params.id}`, null);
+  const [loading, setLoading] = useState(() => !hasCache(`listing.${params.id}`));
   const [error, setError] = useState('');
   const [messaging, setMessaging] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showReport, setShowReport] = useState(false);
 
-  const [comments, setComments] = useState<Comment[]>([]);
-  const [commentsTotal, setCommentsTotal] = useState(0);
-  const [commentsLoading, setCommentsLoading] = useState(true);
+  const [comments, setComments] = useCachedState<Comment[]>(`comments.${params.id}`, []);
+  const [commentsTotal, setCommentsTotal] = useCachedState(`commentsTotal.${params.id}`, 0);
+  const [commentsLoading, setCommentsLoading] = useState(() => !hasCache(`comments.${params.id}`));
   const [loadingMoreComments, setLoadingMoreComments] = useState(false);
   const [newComment, setNewComment] = useState('');
   const [posting, setPosting] = useState(false);
@@ -79,20 +80,18 @@ export default function ListingDetailPage() {
 
   useEffect(() => {
     if (!params.id) return;
-    setLoading(true);
     getListing(params.id as string)
       .then((data) => {
         setListing(data);
         rememberViewed(data);
         if (user) trackListingView(params.id as string);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Could not load listing'))
+      .catch((err) => { if (!hasCache(`listing.${params.id}`)) setError(err instanceof Error ? err.message : 'Could not load listing'); })
       .finally(() => setLoading(false));
 
-    setCommentsLoading(true);
     getComments(params.id as string, { limit: COMMENTS_PAGE_SIZE, offset: 0 })
       .then((res) => { setComments(res.comments); setCommentsTotal(res.total); })
-      .catch(() => setComments([]))
+      .catch(() => {})
       .finally(() => setCommentsLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.id, user]);
