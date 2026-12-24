@@ -1,5 +1,6 @@
 'use client';
 
+import Icons from '@/components/Icons';
 import { useEffect, useRef, useState } from 'react';
 
 const shown = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('/') : '');
@@ -35,7 +36,7 @@ export default function DobField({ value, onChange, onBlur, error }: { value: st
           onChange={(e) => type(e.target.value)} onBlur={onBlur}
           className="min-w-0 flex-1 bg-transparent px-4 py-3.5 text-[16px] text-fg placeholder:text-muted focus:outline-none" />
         <span className="relative flex h-12 w-12 items-center justify-center text-xl">
-          📅
+          <Icons name="calendar" className="text-muted" />
           {/* an invisible date box over the icon opens the phone's picker */}
           <input ref={picker} type="date" aria-label="Pick a date" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={value}
             onChange={(e) => { setText(shown(e.target.value)); onChange(e.target.value); }}

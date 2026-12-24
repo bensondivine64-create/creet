@@ -1,6 +1,8 @@
 'use client';
 // inbox-v2
 
+import Icon from '@/components/Icons';
+import { getMuted } from '@/lib/mute';
 import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -130,7 +132,8 @@ export default function InboxPage() {
     }
   }
 
-  const totalUnread = useMemo(() => conversations.reduce((sum, c) => sum + c.unread_count, 0), [conversations]);
+  const muted = user ? getMuted(user.username) : [];
+  const totalUnread = conversations.reduce((sum, c) => sum + (muted.includes(c.id) ? 0 : c.unread_count), 0);
   const online = useMemo(() => conversations.filter((c) => c.participant.is_online).slice(0, 12), [conversations]);
 
   const visible = useMemo(() => {
@@ -330,6 +333,7 @@ export default function InboxPage() {
                         {c.participant.full_name}
                       </span>
                       {c.participant.verified && <VerifiedBadge size={12} />}
+                      {muted.includes(c.id) && <Icon name="bellOff" size={13} className="text-muted" />}
                     </div>
 
                     {c.listing_title && (
@@ -353,7 +357,7 @@ export default function InboxPage() {
                       {formatTime(c.last_message_at)}
                     </span>
                     {unread && (
-                      <span className="h-5 min-w-5 px-1.5 rounded-full bg-blue text-black text-[11px] font-bold flex items-center justify-center">
+                      <span className={`h-5 min-w-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center ${muted.includes(c.id) ? 'bg-neutral-700 text-white' : 'bg-blue text-black'}`}>
                         {c.unread_count > 99 ? '99+' : c.unread_count}
                       </span>
                     )}

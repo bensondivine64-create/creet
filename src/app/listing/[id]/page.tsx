@@ -267,7 +267,7 @@ export default function ListingDetailPage() {
 
           {(listing.kind === 'gig' || listing.kind === 'product' || (listing.kind === 'request' && listing.deadline)) && (
             <div className="mt-4 text-sm font-medium text-fg">
-              {listing.kind === 'gig' && <span>⏱ {listing.delivery_days}-day delivery</span>}
+              {listing.kind === 'gig' && <span>{listing.delivery_days}-day delivery</span>}
               {listing.kind === 'request' && listing.deadline && (
                 <span>Deadline: {new Date(listing.deadline).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
               )}

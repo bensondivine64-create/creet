@@ -1,5 +1,6 @@
 'use client';
 
+import Icons from '@/components/Icons';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import ImagePreviewSheet from '@/components/ImagePreviewSheet';
 import Avatar from '@/components/Avatar';
@@ -106,7 +107,7 @@ function VoiceNote({ m, avatar, name, mine }: { m: ChatMsg; avatar?: string | nu
 }
 
 function Ticks({ m }: { m: ChatMsg }) {
-  if (m.state === 'sending') return <span aria-label="Sending">🕓</span>;
+  if (m.state === 'sending') return <span aria-label="Sending" className="opacity-60"><Icons name="clock" size={11} /></span>;
   if (m.state === 'failed') return null;
   return (
     <span className="flex items-center rounded-full bg-neutral-800 px-1 py-0.5" aria-label={m.read ? 'Seen' : 'Sent'}>

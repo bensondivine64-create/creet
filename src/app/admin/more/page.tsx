@@ -43,15 +43,15 @@ export default function AdminMorePage() {
   return (
     <AdminScreen title="More">
       <div className="space-y-2">
-        <Link href="/admin/support" className={`${action} block text-fg`}>🎧  Support chats</Link>
-        <Link href="/admin/branding" className={`${action} block text-fg`}>🖼️  App logo</Link>
-        <Link href="/admin/email" className={`${action} block text-fg`}>✉️  Email all users</Link>
-        <Link href="/admin/insights" className={`${action} block text-fg`}>📊  Insights and export</Link>
-        <Link href="/admin/announce" className={`${action} block text-fg`}>📣  Announcements</Link>
-        <Link href="/admin/ai" className={`${action} block text-fg`}>✨  AI Assistant</Link>
+        <Link href="/admin/support" className={`${action} block text-fg`}>Support chats</Link>
+        <Link href="/admin/branding" className={`${action} block text-fg`}>App logo</Link>
+        <Link href="/admin/email" className={`${action} block text-fg`}>Email all users</Link>
+        <Link href="/admin/insights" className={`${action} block text-fg`}>Insights and export</Link>
+        <Link href="/admin/announce" className={`${action} block text-fg`}>Announcements</Link>
+        <Link href="/admin/ai" className={`${action} block text-fg`}>AI Assistant</Link>
         {platform && (
           <button type="button" onClick={maintenance} className={`${action} flex justify-between text-fg`}>
-            <span>🛠️  Maintenance mode</span><span className={platform.maintenance_mode ? 'text-yellow-400' : 'text-muted'}>{platform.maintenance_mode ? 'On' : 'Off'}</span>
+            <span>Maintenance mode</span><span className={platform.maintenance_mode ? 'text-yellow-400' : 'text-muted'}>{platform.maintenance_mode ? 'On' : 'Off'}</span>
           </button>
         )}
         {platform?.banner_active && (

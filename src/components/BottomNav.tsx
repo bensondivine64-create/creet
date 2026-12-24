@@ -1,6 +1,7 @@
 'use client';
 // nav-v2
 
+import { getMuted } from '@/lib/mute';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -101,7 +102,12 @@ export default function BottomNav() {
     if (!user) return;
     let alive = true;
     const load = () =>
-      apiCall<{ count: number }>('/conversations/unread-count')
+      (getMuted(user.username).length
+        ? apiCall<{ conversations: { id: number; unread_count: number }[] }>('/conversations?limit=50').then((r) => {
+            const muted = getMuted(user.username);
+            return { count: r.conversations.filter((c) => !muted.includes(c.id)).reduce((n, c) => n + c.unread_count, 0) };
+          })
+        : apiCall<{ count: number }>('/conversations/unread-count'))
         .then((r) => {
           if (alive) setUnread(r.count);
         })
