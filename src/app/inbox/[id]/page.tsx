@@ -1,5 +1,6 @@
 'use client';
 
+import VerifiedBadge from '@/components/VerifiedBadge';
 import { useOutbox } from '@/lib/useOutbox';
 import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useCallback, useEffect, useState } from 'react';
@@ -10,7 +11,7 @@ import Avatar from '@/components/Avatar';
 import { Composer, MessageList } from '@/components/chat/ChatUI';
 import { ChatMsg, Outgoing, getChat, postForm } from '@/lib/chat';
 
-interface Participant {
+interface Participant { verified?: boolean;
   username: string;
   full_name: string;
   avatar?: string | null;
@@ -62,7 +63,7 @@ export default function ConversationPage() {
             <Link href={`/inbox/${id}/info`} className="flex min-w-0 flex-1 items-center gap-2.5">
               <Avatar avatar={other.avatar} name={other.full_name} size={38} />
               <span className="min-w-0">
-                <span className="block truncate text-[15px] font-semibold text-white">{other.full_name}</span>
+                <span className="flex items-center gap-1 text-[15px] font-semibold text-white"><span className="truncate">{other.full_name}</span>{other.verified && <VerifiedBadge size={15} />}</span>
                 {other.is_online && <span className="block text-xs text-green-400">Active now</span>}
               </span>
             </Link>
