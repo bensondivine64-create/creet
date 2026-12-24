@@ -1,7 +1,9 @@
 'use client';
 
 import { optimizeImg } from '@/lib/img';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import CategoryPicker from '@/components/CategoryPicker';
+import { isCategory, isInCategory } from '@/lib/feedCategories';
 import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { useRouter } from 'next/navigation';
@@ -40,9 +42,6 @@ function FeedSkeleton() {
     </div>
   );
 }
-
-type FeedTab = 'all' | 'freelancer' | 'vendor' | 'video';
-const TABS: [FeedTab, string][] = [['all', 'For you'], ['freelancer', 'Freelancers'], ['vendor', 'Vendors'], ['video', 'Videos']];
 
 function HeartIcon({ filled }: { filled: boolean }) {
   return (
@@ -232,7 +231,10 @@ export default function NetworkFeedPage() {
   const [loading, setLoading] = useState(() => !hasCache('feed.posts'));
   const [suggested, setSuggested] = useCachedState<SuggestedUser[]>('feed.suggested', []);
   const [hasMore, setHasMore] = useCachedState('feed.more', false);
-  const [tab, setTab] = useCachedState<FeedTab>('feed.tab', 'all');
+  const [tab, setTab] = useCachedState('feed.tab', 'all');
+  const [chosen, setChosen] = useState<string[] | null>(null);
+  const [picking, setPicking] = useState(false);
+  const loadFailed = useRef(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [showSuggested, setShowSuggested] = useState(true);
   const router = useRouter();
@@ -262,6 +264,34 @@ export default function NetworkFeedPage() {
     return () => clearTimeout(timer);
   }, [user]);
 
+  // the categories this person chose, kept on the phone
+  useEffect(() => {
+    if (!user) return;
+    let saved: string[] = [];
+    try {
+      saved = JSON.parse(localStorage.getItem(`creet_feed_cats_${user.username}`) || '[]').filter(isCategory);
+    } catch {
+      // start again if the saved list is broken
+    }
+    setChosen(saved);
+  }, [user]);
+
+  function saveChosen(list: string[]) {
+    if (user) localStorage.setItem(`creet_feed_cats_${user.username}`, JSON.stringify(list));
+    setChosen(list);
+    setTab('all');
+    setPicking(false);
+    window.scrollTo({ top: 0 });
+  }
+
+  const active = chosen?.includes(tab) ? tab : 'all';
+  const shown = posts.filter((p) => active === 'all' || isInCategory(`${p.content} ${p.file_name || ''}`, active));
+
+  // look further back when a category has only a few posts so far
+  useEffect(() => {
+    if (active !== 'all' && shown.length < 5 && hasMore && !loading && !loadingMore && !loadFailed.current && posts.length < 180) loadMore();
+  }, [active, shown.length, hasMore, loading, loadingMore]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function updatePost(id: number, patch: Partial<NetworkPost>) {
     setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   }
@@ -276,6 +306,7 @@ export default function NetworkFeedPage() {
       });
       setHasMore(res.posts.length >= 30);
     } catch {
+      loadFailed.current = true;
       showToast('Could not load more posts', 'error');
     } finally {
       setLoadingMore(false);
@@ -291,7 +322,7 @@ export default function NetworkFeedPage() {
     }
   }
 
-  if (authLoading || !user) {
+  if (authLoading || !user || chosen === null) {
     return (
       <main className="min-h-screen bg-black pb-40">
         <div className="h-24 safe-top" />
@@ -300,9 +331,11 @@ export default function NetworkFeedPage() {
     );
   }
 
-  const shown = posts.filter((p) => (tab === 'all' ? true : tab === 'video' ? !!p.video_url : p.author.role === tab));
+  if (picking || chosen.length === 0) {
+    return <CategoryPicker initial={chosen} onSave={saveChosen} onClose={chosen.length ? () => setPicking(false) : undefined} />;
+  }
 
-  const whoToFollow = showSuggested && suggested.length > 0 && tab === 'all' && (
+  const whoToFollow = showSuggested && suggested.length > 0 && active === 'all' && (
     <div className="border-b border-line py-3">
       <h2 className="mb-3 px-4 font-display text-base font-bold text-fg">Who to follow</h2>
       <div className="flex gap-3 overflow-x-auto px-4 scrollbar-hide">
@@ -333,11 +366,12 @@ export default function NetworkFeedPage() {
             <div className="flex justify-end"><NotificationBell /></div>
           </div>
           <div className="flex overflow-x-auto scrollbar-hide">
-            {TABS.map(([v, label]) => (
-              <button key={v} type="button" onClick={() => setTab(v)} className={`flex flex-1 justify-center px-3 pt-2 text-[15px] font-semibold ${tab === v ? 'text-fg' : 'text-muted'}`}>
-                <span className={`whitespace-nowrap border-b-[3px] pb-2.5 ${tab === v ? 'border-fg' : 'border-transparent'}`}>{label}</span>
+            {['all', ...chosen].map((v) => (
+              <button key={v} type="button" onClick={() => { loadFailed.current = false; setTab(v); window.scrollTo({ top: 0 }); }} className={`flex flex-1 shrink-0 justify-center px-3 pt-2 text-[15px] font-semibold ${active === v ? 'text-fg' : 'text-muted'}`}>
+                <span className={`whitespace-nowrap border-b-[3px] pb-2.5 ${active === v ? 'border-fg' : 'border-transparent'}`}>{v === 'all' ? 'For you' : v}</span>
               </button>
             ))}
+            <button type="button" onClick={() => setPicking(true)} aria-label="Change categories" className="shrink-0 px-4 pb-2 pt-1 text-2xl text-muted">+</button>
           </div>
         </div>
       </header>
@@ -353,7 +387,7 @@ export default function NetworkFeedPage() {
         {!loading && shown.length === 0 && (
           <>
             {whoToFollow}
-            <EmptyState icon="inbox" title={tab === 'all' ? 'Your feed is empty' : 'Nothing here yet'} subtitle="Follow people on CREET to see their updates, or share your own." />
+            <EmptyState icon="inbox" title={active === 'all' ? 'Your feed is empty' : `No ${active} posts yet`} subtitle="Follow people on CREET to see their updates, or share your own." />
           </>
         )}
         {shown.map((post, i) => (
