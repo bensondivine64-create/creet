@@ -1,5 +1,6 @@
 'use client';
 
+import { rememberAccount, forgetToken, getAccounts, openAccount } from '@/lib/accounts';
 import { clearPageCache } from '@/lib/pageCache';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
@@ -70,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
 
         if (err instanceof ApiError && err.status === 401) {
+          forgetToken(token);
           localStorage.removeItem('creet_token');
           localStorage.removeItem('creet_user');
           clearPageCache();
@@ -93,7 +95,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (user) localStorage.setItem('creet_user', JSON.stringify(user));
+    if (user) {
+      localStorage.setItem('creet_user', JSON.stringify(user));
+      rememberAccount(user);
+    }
   }, [user]);
 
   async function login(payload: LoginPayload) {
@@ -172,9 +177,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   function logout() {
     apiCall('/auth/logout', { method: 'POST', auth: false }).catch(() => {});
+    forgetToken(localStorage.getItem('creet_token'));
     localStorage.removeItem('creet_token');
     localStorage.removeItem('creet_user');
     clearPageCache();
+    const next = getAccounts().pop();
+    if (next) {
+      openAccount(next); // still signed in to another account
+      return;
+    }
     setUser(null);
     router.push('/');
   }

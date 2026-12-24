@@ -1,5 +1,6 @@
 'use client';
 
+import AccountSwitcher from '@/components/AccountSwitcher';
 import PageHeader from '@/components/PageHeader';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
@@ -150,6 +151,8 @@ export default function SettingsPage() {
           </div>
           <span className="text-sm text-muted mt-0.5">@{user.username}</span>
         </Link>
+
+        <AccountSwitcher currentId={user.id} />
 
         <div>
           <Row href="/profile/edit" icon={<PersonIcon />} title="Edit profile" subtitle="Name, photo, bio, and categories" delay={0} />
