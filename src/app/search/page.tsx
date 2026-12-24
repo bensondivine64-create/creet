@@ -1,5 +1,6 @@
 'use client';
 
+import SearchPeople from '@/components/SearchPeople';
 import ListingCover from '@/components/ListingCover';
 import { hasCache, useCachedState } from '@/lib/pageCache';
 import { optimizeImg } from '@/lib/img';
@@ -100,7 +101,7 @@ function SearchPageInner() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search freelancers or products..."
+            placeholder="Search people, posts, products..."
             className="w-full rounded-2xl border border-line bg-mist pl-10 pr-4 py-3.5 text-sm text-fg placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-fg/30 transition-colors"
           />
         </div>
@@ -198,6 +199,8 @@ function SearchPageInner() {
         )}
       </div>
 
+      <SearchPeople query={query} posts />
+
       <section className="px-5 pt-4">
         {loading && (
           <div className="grid grid-cols-2 gap-4">
@@ -220,7 +223,7 @@ function SearchPageInner() {
         {!loading && !error && filtered.length === 0 && (
           <EmptyState
             icon="search"
-            title="No results found"
+            title="No listings found"
             subtitle={query ? `Nothing matched "${query}". Try a different search or filter.` : 'Try a different filter, or check back soon.'}
           />
         )}

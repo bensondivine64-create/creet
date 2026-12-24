@@ -365,10 +365,15 @@ export default function NetworkFeedPage() {
     <main className="min-h-screen bg-black pb-40">
       <header className="sticky top-0 z-20 border-b border-line bg-black/90 backdrop-blur-xl safe-top">
         <div className="mx-auto max-w-2xl">
-          <div className="grid grid-cols-[40px_1fr_40px] items-center px-4 py-2.5">
-            <Link href="/profile" aria-label="Your profile"><Avatar avatar={user.avatar} name={user.full_name} size={34} /></Link>
+          <div className="grid grid-cols-[80px_1fr_80px] items-center px-4 py-2.5">
+            <Link href="/profile" aria-label="Your profile" className="justify-self-start"><Avatar avatar={user.avatar} name={user.full_name} size={34} /></Link>
             <span className="text-center font-display text-lg font-extrabold tracking-tight text-fg">CREET</span>
-            <div className="flex justify-end"><NotificationBell /></div>
+            <div className="flex items-center justify-end gap-2">
+              <Link href="/search" aria-label="Search" className="h-8 w-8 rounded-full bg-mist border border-line flex items-center justify-center text-fg active:scale-95">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
+              </Link>
+              <NotificationBell />
+            </div>
           </div>
           <div className="flex overflow-x-auto scrollbar-hide">
             {['all', ...chosen].map((v) => (

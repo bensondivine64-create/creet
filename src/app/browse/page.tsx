@@ -1,5 +1,6 @@
 'use client';
 
+import SearchPeople from '@/components/SearchPeople';
 import ListingCover from '@/components/ListingCover';
 import { hasCache, useCachedState } from '@/lib/pageCache';
 import { optimizeImg } from '@/lib/img';
@@ -503,6 +504,8 @@ export default function BrowsePage() {
           ))}
         </ScrollRow>
       )}
+
+      <SearchPeople query={search} />
 
       <RecentSearches scope="browse" current={search} onPick={setSearch} />
 
