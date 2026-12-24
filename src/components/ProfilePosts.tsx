@@ -24,7 +24,7 @@ export default function ProfilePosts({ username }: { username: string }) {
   const change = (id: number, patch: Partial<NetworkPost>) =>
     setPosts((list) => list && list.map((p) => (p.id === id ? { ...p, ...patch } : p)));
 
-  if (!posts) return <div className="space-y-3">{[0, 1].map((i) => <div key={i} className="skeleton h-40 rounded-2xl" />)}</div>;
+  if (!posts) return <div className="space-y-3">{[0, 1].map((i) => <div key={i} className="animate-pulse bg-neutral-800 h-40 rounded-2xl" />)}</div>;
   if (posts.length === 0) return <p className="py-10 text-center text-sm text-muted">No posts yet.</p>;
 
   return (

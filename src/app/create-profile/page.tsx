@@ -1,6 +1,7 @@
 'use client';
 // flow-v1
 
+import DobField from '@/components/DobField';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
@@ -364,7 +365,7 @@ export default function CreateProfilePage() {
         {current === 'freelancer-id' && (
           <>
             <FloatField label="Full legal name" value={legalName} onChange={setLegalName} error={shown('legalName')} autoComplete="name" />
-            <FloatField label="Date of birth" type="date" floated value={dob} onChange={setDob} error={shown('dob')} autoComplete="bday" />
+            <DobField value={dob} onChange={setDob} error={shown('dob')} />
             <FloatField label="Address" value={address} onChange={setAddress} error={shown('address')} autoComplete="street-address" hint="Street, city, state" />
           </>
         )}

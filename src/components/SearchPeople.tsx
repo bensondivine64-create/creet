@@ -30,7 +30,7 @@ export default function SearchPeople({ query, posts: withPosts }: { query: strin
 
   if (q.length < 2) return null;
   if (!user) return <p className="px-5 pt-5 text-sm text-muted"><Link href="/login" className="text-fg underline">Log in</Link> to search people.</p>;
-  if (found.q !== q) return <div className="px-5 pt-5"><div className="skeleton h-14 rounded-2xl" /></div>;
+  if (found.q !== q) return <div className="px-5 pt-5"><div className="animate-pulse bg-neutral-800 h-14 rounded-2xl" /></div>;
 
   return (
     <>

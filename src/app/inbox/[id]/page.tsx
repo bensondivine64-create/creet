@@ -59,7 +59,7 @@ export default function ConversationPage() {
         <div className="flex items-center gap-3 px-3 py-2.5">
           <Link href="/inbox" aria-label="Back" className="h-9 w-9 flex items-center justify-center text-xl text-white">←</Link>
           {other && (
-            <Link href={`/u/${other.username}`} className="flex min-w-0 flex-1 items-center gap-2.5">
+            <Link href={`/inbox/${id}/info`} className="flex min-w-0 flex-1 items-center gap-2.5">
               <Avatar avatar={other.avatar} name={other.full_name} size={38} />
               <span className="min-w-0">
                 <span className="block truncate text-[15px] font-semibold text-white">{other.full_name}</span>

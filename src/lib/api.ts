@@ -1,3 +1,5 @@
+import { rememberPeople } from '@/lib/people';
+
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api';
 
 interface ApiOptions {
@@ -43,5 +45,6 @@ export async function apiCall<T = unknown>(path: string, options: ApiOptions = {
     throw new ApiError(data.detail || `Request failed with status ${res.status}`, res.status, data.error_code);
   }
 
+  rememberPeople(data);
   return data as T;
 }

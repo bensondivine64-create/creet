@@ -1,6 +1,7 @@
 'use client';
 // flow-v1
 
+import DobField from '@/components/DobField';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -272,19 +273,7 @@ export default function SignupFlow({ role }: { role: Role }) {
 
         {step === 1 && (
           <>
-            <FloatField
-              label="Date of birth"
-              name="bday"
-              type="date"
-              floated
-              value={form.date_of_birth}
-              onChange={set('date_of_birth')}
-              onBlur={() => touch('date_of_birth')}
-              error={showErr('date_of_birth')}
-              valid={isOk('date_of_birth')}
-              autoComplete="bday"
-              autoFocus
-            />
+            <DobField value={form.date_of_birth} onChange={set('date_of_birth')} onBlur={() => touch('date_of_birth')} error={showErr('date_of_birth')} />
             <FloatField
               label="Phone number"
               name="tel"

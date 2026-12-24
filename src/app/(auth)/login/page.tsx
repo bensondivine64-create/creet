@@ -11,10 +11,11 @@ import LoadingOverlay from '@/components/LoadingOverlay';
 import PasswordInput from '@/components/PasswordInput';
 
 export default function LoginPage() {
-  const { login, loginWithGoogle } = useAuth();
+  const { login, loginWithGoogle, resendOtp } = useAuth();
   const router = useRouter();
   const [form, setForm] = useState({ email: '', password: '' });
   const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaKey, setCaptchaKey] = useState(0);
   const [error, setError] = useState('');
   const [suspended, setSuspended] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -44,10 +45,19 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      const res = await login({ ...form, recaptcha_token: captchaToken });
+      const res = await login({ ...form, email: form.email.trim(), recaptcha_token: captchaToken });
       routeAfterAuth(res.user);
     } catch (err) {
+      if (err instanceof Error && err.message.toLowerCase().includes('not verified')) {
+        const email = form.email.trim();
+        resendOtp(email).catch(() => {});
+        router.push(`/verify?email=${encodeURIComponent(email)}`);
+        return;
+      }
       handleAuthError(err);
+      // the security check works only once, so give a new one
+      setCaptchaToken('');
+      setCaptchaKey((k) => k + 1);
       setLoading(false);
     }
   }
@@ -149,7 +159,7 @@ export default function LoginPage() {
           />
         </div>
 
-        <Recaptcha onVerify={setCaptchaToken} onExpire={() => setCaptchaToken('')} />
+        <Recaptcha key={captchaKey} onVerify={setCaptchaToken} onExpire={() => setCaptchaToken('')} />
 
         <button
           type="submit"
@@ -158,6 +168,7 @@ export default function LoginPage() {
         >
           Log in
         </button>
+        {!captchaToken && <p className="text-center text-xs text-muted">Tick the security box above to continue.</p>}
       </form>
 
       <p className="text-sm text-muted text-center mt-7">
