@@ -45,7 +45,7 @@ export default function AdminHomePage() {
             ))}
           </div>
           <div className="grid grid-cols-3 gap-3 mb-7">
-            {[['📣', 'Announce', '/admin/announce'], ['🖼️', 'App logo', '/admin/branding'], ['✨', 'Assistant', '/admin/ai']].map(([icon, label, href]) => (
+            {[['✉️', 'Email all', '/admin/email'], ['📊', 'Insights', '/admin/insights'], ['📣', 'Announce', '/admin/announce'], ['🖼️', 'App logo', '/admin/branding'], ['✨', 'Assistant', '/admin/ai']].map(([icon, label, href]) => (
               <Link key={href} href={href} className="rounded-2xl border border-line bg-mist py-4 text-center active:scale-[0.97]">
                 <div className="text-xl">{icon}</div>
                 <div className="mt-1 text-xs font-semibold text-fg">{label}</div>

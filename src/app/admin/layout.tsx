@@ -20,7 +20,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-black/95 backdrop-blur-xl" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
           <div className="mx-auto grid max-w-2xl grid-cols-5">
             {TABS.map((t) => {
-              const on = t.href === '/admin' ? path === t.href : path.startsWith(t.href) || (t.href === '/admin/more' && /branding|announce/.test(path));
+              const on = t.href === '/admin' ? path === t.href : path.startsWith(t.href) || (t.href === '/admin/more' && /branding|announce|email|insights/.test(path));
               return (
                 <Link key={t.href} href={t.href} className={`flex flex-col items-center gap-1 py-2 text-[11px] font-semibold ${on ? 'text-fg' : 'text-muted'}`}>
                   <span className={`flex h-8 w-14 items-center justify-center rounded-full ${on ? 'bg-white/15' : ''}`}>
