@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRequireAnyAuth } from '@/contexts/useRequireAnyAuth';
 import { useToast } from '@/contexts/ToastContext';
 import { AdminScreen, Chips, Empty } from '@/components/AdminUI';
@@ -13,12 +13,16 @@ interface Ticket {
   priority: string;
   ai_summary: string | null;
   user: { full_name: string; username: string } | null;
+  mine?: boolean;
+  assigned_agent: { id: number; full_name: string } | null;
 }
 interface Open {
   status: string;
   name: string;
   username: string;
   messages: ChatMsg[];
+  handled_by?: string | null;
+  mine?: boolean;
 }
 
 function Thread({ id, onBack }: { id: number; onBack: () => void }) {
@@ -36,8 +40,20 @@ function Thread({ id, onBack }: { id: number; onBack: () => void }) {
   }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function send(out: Outgoing) {
-    await postForm(`/chat/admin/${id}`, out);
-    await load().catch(() => {});
+    try {
+      await postForm(`/chat/admin/${id}`, out);
+    } finally {
+      await load().catch(() => {});
+    }
+  }
+
+  async function passOn() {
+    try {
+      await postJson(`/chat/admin/${id}/release`);
+      onBack();
+    } catch {
+      showToast('Could not pass on the chat', 'error');
+    }
   }
 
   async function end() {
@@ -62,14 +78,21 @@ function Thread({ id, onBack }: { id: number; onBack: () => void }) {
             <p className="truncate text-[15px] font-semibold text-white">{data?.name || 'Loading...'}</p>
             <p className="text-xs text-white/50">{data ? `@${data.username} · Ticket #${id}` : ''}</p>
           </div>
-          {data && data.status !== 'resolved' && (
+          {data?.mine && data.status !== 'resolved' && (
+            <button type="button" onClick={passOn} className="shrink-0 rounded-full border border-line px-3.5 py-2 text-[13px] font-semibold text-white">Pass on</button>
+          )}
+          {data && !data.handled_by && data.status !== 'resolved' && (
             <button type="button" onClick={end} className="shrink-0 rounded-full border border-red-400/40 px-3.5 py-2 text-[13px] font-semibold text-red-400">End chat</button>
           )}
         </div>
       </div>
       <MessageList messages={data?.messages || []} isMine={(m) => m.sender_type === 'agent' || m.sender_type === 'ai'} who={who}
         onReply={(m) => setReply({ id: m.id, name: who(m).name, text: m.audio_url ? '🎤 Voice message' : m.content })} />
-      <Composer onSend={send} reply={reply} onCancelReply={() => setReply(null)} placeholder="Reply as support" />
+      {data?.handled_by ? (
+        <p className="border-t border-line px-4 py-4 text-center text-sm text-white/60">{data.handled_by} is handling this chat</p>
+      ) : (
+        <Composer onSend={send} reply={reply} onCancelReply={() => setReply(null)} placeholder="Reply as support" />
+      )}
     </div>
   );
 }
@@ -77,21 +100,47 @@ function Thread({ id, onBack }: { id: number; onBack: () => void }) {
 export default function AdminSupportPage() {
   const { user, loading } = useRequireAnyAuth();
   const [tickets, setTickets] = useState<Ticket[] | null>(null);
-  const [filter, setFilter] = useState('open');
+  const [filter, setFilter] = useState('mine');
+  const mineCount = useRef<number | null>(null);
+  const { showToast } = useToast();
   const [open, setOpen] = useState<number | null>(null);
 
+  // Asking for the list is what marks this agent as available.
   useEffect(() => {
-    if (!user || open !== null) return;
-    getChat<{ tickets: Ticket[] }>('/support/admin/tickets').then((r) => setTickets(r.tickets)).catch(() => setTickets([]));
-  }, [user, open]);
+    if (!user) return;
+    const load = () =>
+      getChat<{ tickets: Ticket[] }>('/support/admin/tickets')
+        .then((r) => {
+          setTickets(r.tickets);
+          const n = r.tickets.filter((t) => t.mine && t.status !== 'resolved').length;
+          if (mineCount.current !== null && n > mineCount.current) {
+            showToast('A new chat was given to you', 'success');
+            navigator.vibrate?.(200);
+          }
+          mineCount.current = n;
+        })
+        .catch(() => setTickets((old) => old ?? []));
+    load();
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') load();
+    }, 8000);
+    return () => clearInterval(t);
+  }, [user, open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading || !user) return <div className="min-h-screen bg-paper" />;
 
-  const shown = (tickets || []).filter((t) => (filter === 'open' ? t.status !== 'resolved' : t.status === 'resolved'));
+  const shown = (tickets || []).filter((t) => {
+    if (filter === 'closed') return t.status === 'resolved';
+    if (t.status === 'resolved') return false;
+    if (filter === 'mine') return !!t.mine;
+    if (filter === 'waiting') return !t.assigned_agent;
+    return true;
+  });
 
   return (
     <AdminScreen title="Support" back="/admin/more">
-      <Chips value={filter} onChange={setFilter} options={[['open', 'Open'], ['resolved', 'Closed']]} />
+      <Chips value={filter} onChange={setFilter} options={[['mine', 'My chats'], ['waiting', 'Waiting'], ['all', 'All open'], ['closed', 'Closed']]} />
+      <p className="mb-3 text-center text-xs text-muted">Keep this screen open to receive chats</p>
       {!tickets && <Empty>Loading...</Empty>}
       {tickets && shown.length === 0 && <Empty>No chats here</Empty>}
       <div className="space-y-2">
@@ -102,6 +151,7 @@ export default function AdminSupportPage() {
               <span className={`text-xs ${t.priority === 'high' ? 'text-red-400' : 'text-muted'}`}>#{t.id}</span>
             </span>
             <span className="mt-1 line-clamp-2 text-[13px] text-muted">{t.ai_summary}</span>
+            <span className="mt-1.5 block text-xs text-muted">{t.mine ? 'With you' : t.assigned_agent ? `With ${t.assigned_agent.full_name}` : 'Waiting'}</span>
           </button>
         ))}
       </div>

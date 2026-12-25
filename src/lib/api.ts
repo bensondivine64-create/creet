@@ -18,6 +18,51 @@ export class ApiError extends Error {
   }
 }
 
+// The server can be asleep or restarting. Wake it before sending something that must not be lost.
+let awakeAt = 0;
+let waking: Promise<void> | null = null;
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export function wakeServer(): Promise<void> {
+  if (Date.now() - awakeAt < 5 * 60_000) return Promise.resolve();
+  waking ??= (async () => {
+    const end = Date.now() + 75_000;
+    while (Date.now() < end) {
+      const stop = new AbortController();
+      const timer = setTimeout(() => stop.abort(), 20_000);
+      try {
+        const res = await fetch(`${API_BASE}/health`, { signal: stop.signal, cache: 'no-store' });
+        if (res.ok) {
+          awakeAt = Date.now();
+          return;
+        }
+      } catch {
+        // still starting
+      } finally {
+        clearTimeout(timer);
+      }
+      await pause(2000);
+    }
+  })().finally(() => {
+    waking = null;
+  });
+  return waking;
+}
+
+// Reading is safe to repeat, so a short network drop is retried quietly.
+async function send(url: string, init: RequestInit): Promise<Response> {
+  const tries = init.method === 'GET' ? 3 : 1;
+  for (let i = 1; ; i++) {
+    try {
+      const res = await fetch(url, init);
+      if (i >= tries || ![502, 503, 504].includes(res.status)) return res;
+    } catch (err) {
+      if (i >= tries) throw err;
+    }
+    await pause(i * 1500);
+  }
+}
+
 export async function apiCall<T = unknown>(path: string, options: ApiOptions = {}): Promise<T> {
   const { method = 'GET', body, auth = true } = options;
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -29,7 +74,7 @@ export async function apiCall<T = unknown>(path: string, options: ApiOptions = {
 
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}${path}`, {
+    res = await send(`${API_BASE}${path}`, {
       method,
       headers,
       credentials: 'include',

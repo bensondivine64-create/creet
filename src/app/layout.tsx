@@ -12,7 +12,7 @@ import AttributionCapture from "@/components/AttributionCapture";
 import FeedbackPrompt from "@/components/FeedbackPrompt";
 import PageTransition from "@/components/PageTransition";
 import BrandIcon from "@/components/BrandIcon";
-import { COMPANY, DESCRIPTION, FOUNDER, NAME, SITE, TAGLINE } from "@/lib/seo";
+import { API, COMPANY, DESCRIPTION, FOUNDER, NAME, SITE, TAGLINE } from "@/lib/seo";
 import AppShell from "@/components/AppShell";
 import "./globals.css";
 
@@ -100,6 +100,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col font-body text-fg bg-paper">
         <script dangerouslySetInnerHTML={{ __html: "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__creetInstall=e;window.dispatchEvent(new Event('creet:ready'))})" }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structured) }} />
+        <link rel="preconnect" href={new URL(API).origin} crossOrigin="use-credentials" />
         <IntroSplash />
         <AuthProvider>
           <ToastProvider>

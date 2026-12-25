@@ -16,6 +16,8 @@ interface Data {
   status: string;
   messages: ChatMsg[];
   ticket_id: number | null;
+  agent?: string | null;
+  queue_position?: number | null;
 }
 
 export default function SupportPage() {
@@ -85,7 +87,7 @@ export default function SupportPage() {
           <span className={`h-10 w-10 shrink-0 rounded-full flex items-center justify-center font-display font-bold text-black ${human ? 'bg-green-500' : 'bg-blue'}`}>C</span>
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-[15px] font-semibold text-white">CREET Support <VerifiedBadge size={13} /></p>
-            <p className={`text-xs ${human ? 'text-green-400' : 'text-white/50'}`}>{human ? 'Human support' : 'AI assistant'}</p>
+            <p className={`text-xs ${human ? 'text-green-400' : 'text-white/50'}`}>{!human ? 'AI assistant' : data?.agent ? `${data.agent} is helping you` : data?.queue_position ? `Waiting for the next agent · ${data.queue_position} in line` : 'Human support'}</p>
           </div>
           {data && data.status !== 'ai' && (
             <button type="button" onClick={endChat} disabled={ending} className="shrink-0 rounded-full border border-red-400/40 px-3.5 py-2 text-[13px] font-semibold text-red-400 disabled:opacity-50">
@@ -105,7 +107,7 @@ export default function SupportPage() {
             </div>
           )
           : human && saved.length > 0 && saved[saved.length - 1].sender_type !== 'agent'
-            ? <p className="mt-3 text-center text-[11px] text-white/45">Waiting for a human agent to respond...</p> : null
+            ? <p className="mt-3 text-center text-[11px] text-white/45">{data?.agent ? `Waiting for ${data.agent} to reply...` : 'Waiting for the next available agent...'}</p> : null
         } />
       {data && messages.length === 0 && (
         <div className="flex gap-2 overflow-x-auto bg-black px-3 pb-2 scrollbar-hide">

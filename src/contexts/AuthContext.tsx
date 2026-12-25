@@ -4,7 +4,7 @@ import { rememberAccount, forgetToken, getAccounts, openAccount } from '@/lib/ac
 import { clearPageCache } from '@/lib/pageCache';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { apiCall, ApiError } from '@/lib/api';
+import { apiCall, ApiError, wakeServer } from '@/lib/api';
 import {
   User,
   AuthResponse,
@@ -39,6 +39,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+
+  useEffect(() => {
+    wakeServer();
+  }, []);
 
   useEffect(() => {
     const token = localStorage.getItem('creet_token');
@@ -102,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   async function login(payload: LoginPayload) {
+    await wakeServer();
     const data = await apiCall<AuthResponse>('/auth/login', {
       method: 'POST',
       body: payload,
@@ -114,6 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signup(payload: SignupPayload) {
+    await wakeServer();
     const data = await apiCall<{ success: boolean; message: string; email: string }>('/auth/signup', {
       method: 'POST',
       body: payload,
@@ -123,6 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function verifyOtp(payload: OtpVerifyPayload) {
+    await wakeServer();
     const data = await apiCall<AuthResponse>('/auth/verify-otp', {
       method: 'POST',
       body: payload,
@@ -143,6 +150,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function forgotPassword(payload: ForgotPasswordPayload) {
+    await wakeServer();
     return apiCall<{ success: boolean; message: string }>('/auth/forgot-password', {
       method: 'POST',
       body: payload,
@@ -159,6 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function loginWithGoogle(credential: string, role?: Role) {
+    await wakeServer();
     const data = await apiCall<AuthResponse>('/auth/google', {
       method: 'POST',
       body: { credential, role },
