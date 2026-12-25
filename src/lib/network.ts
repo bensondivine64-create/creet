@@ -19,6 +19,7 @@ export interface NetworkPost {
   like_count: number;
   comment_count: number;
   liked_by_me: boolean;
+  view_count?: number;
   author: PostAuthor;
 }
 

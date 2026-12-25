@@ -1,9 +1,12 @@
 'use client';
 
+import { recordView } from '@/lib/social';
+import ShareSheet from '@/components/ShareSheet';
+import CommentSheet from '@/components/CommentSheet';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { NetworkPost, PostComment, likePost, unlikePost, getPostComments, addPostComment } from '@/lib/network';
+import { NetworkPost, likePost, unlikePost } from '@/lib/network';
 import { useToast } from '@/contexts/ToastContext';
 import Avatar from '@/components/Avatar';
 import VerifiedBadge from '@/components/VerifiedBadge';
@@ -226,72 +229,6 @@ function Reel({ post, me, muted, speed, setMuted, nextSpeed, onChange, onComment
   );
 }
 
-function Comments({ post, onChange, onClose }: { post: NetworkPost; onChange: Change; onClose: () => void }) {
-  const { showToast } = useToast();
-  const [comments, setComments] = useState<PostComment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [draft, setDraft] = useState('');
-  const [sending, setSending] = useState(false);
-
-  useEffect(() => {
-    getPostComments(post.id)
-      .then((res) => setComments(res.comments))
-      .catch(() => showToast('Could not load comments', 'error'))
-      .finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [post.id]);
-
-  async function send() {
-    if (!draft.trim() || sending) return;
-    setSending(true);
-    try {
-      const res = await addPostComment(post.id, draft.trim());
-      setComments((prev) => [...prev, res.comment]);
-      onChange(post.id, { comment_count: post.comment_count + 1 });
-      setDraft('');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not post comment', 'error');
-    } finally {
-      setSending(false);
-    }
-  }
-
-  return (
-    <div className="absolute inset-0 z-20 flex flex-col justify-end">
-      <button type="button" aria-label="Close comments" onClick={onClose} className="flex-1" />
-      <div className="flex max-h-[65%] flex-col rounded-t-2xl border-t border-line bg-mist">
-        <div className="flex items-center justify-between px-5 py-3 border-b border-line">
-          <span className="font-semibold text-fg">Comments</span>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-muted">✕</button>
-        </div>
-        <div className="min-h-[8rem] flex-1 overflow-y-auto overscroll-contain px-5 py-3 space-y-3">
-          {loading && <p className="text-sm text-muted">Loading...</p>}
-          {!loading && comments.length === 0 && <p className="text-sm text-muted">No comments yet.</p>}
-          {comments.map((c) => (
-            <div key={c.id} className="flex items-start gap-2">
-              <Avatar avatar={c.author.avatar} name={c.author.full_name} size={28} />
-              <div className="min-w-0">
-                <span className="text-xs font-semibold text-fg">{c.author.full_name}</span>
-                <p className="text-sm text-fg/80">{c.content}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="flex items-center gap-2 px-4 py-3 border-t border-line">
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') send(); }}
-            placeholder="Write a comment..."
-            className="flex-1 rounded-full border border-line bg-black px-4 py-2.5 text-sm text-fg focus:outline-none"
-          />
-          <button type="button" onClick={send} disabled={sending || !draft.trim()} className="text-sm font-semibold text-blue disabled:opacity-40">Post</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 interface ViewerProps {
   posts: NetworkPost[];
   startId: number;
@@ -306,6 +243,8 @@ export default function ReelViewer({ posts, startId, me, onChange, onClose }: Vi
   const [speed, setSpeed] = useState(1);
   const [commentsId, setCommentsId] = useState<number | null>(null);
   const [activeId, setActiveId] = useState(startId);
+  const [shareId, setShareId] = useState<number | null>(null);
+  useEffect(() => { recordView(activeId); }, [activeId]);
   const [menu, setMenu] = useState(false);
   const [clean, setClean] = useState(false);
   const closeRef = useRef(onClose);
@@ -324,20 +263,6 @@ export default function ReelViewer({ posts, startId, me, onChange, onClose }: Vi
       window.removeEventListener('popstate', close);
     };
   }, [startId]);
-
-  async function share(post: NetworkPost) {
-    const url = post.video_url || window.location.href;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: `${post.author.full_name} on CREET`, text: post.content, url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        showToast('Link copied', 'success');
-      }
-    } catch {
-      // share menu was closed
-    }
-  }
 
   async function copyLink() {
     setMenu(false);
@@ -370,7 +295,7 @@ export default function ReelViewer({ posts, startId, me, onChange, onClose }: Vi
             nextSpeed={() => setSpeed((s) => (s === 1 ? 1.5 : s === 1.5 ? 2 : 1))}
             onChange={onChange}
             onComments={() => setCommentsId(p.id)}
-            onShare={() => share(p)}
+            onShare={() => setShareId(p.id)}
             clean={clean}
             toggleClean={() => { setClean((c) => !c); setMenu(false); }}
           />
@@ -388,7 +313,8 @@ export default function ReelViewer({ posts, startId, me, onChange, onClose }: Vi
         </div>
       )}
 
-      {commentsPost && <Comments post={commentsPost} onChange={onChange} onClose={() => setCommentsId(null)} />}
+      {commentsPost && <CommentSheet postId={commentsPost.id} onAdded={() => onChange(commentsPost.id, { comment_count: commentsPost.comment_count + 1 })} onClose={() => setCommentsId(null)} />}
+      {shareId !== null && <ShareSheet postId={shareId} text={posts.find((p) => p.id === shareId)?.content || ''} onClose={() => setShareId(null)} />}
     </div>,
     document.body
   );

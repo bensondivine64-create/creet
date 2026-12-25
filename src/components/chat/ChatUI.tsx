@@ -157,7 +157,9 @@ function Bubble({ m, mine, avatar, name, label, onReply, onImage, onJump, onRetr
         {m.audio_url && <VoiceNote m={m} mine={mine} avatar={avatar} name={name} />}
         {!hideText && m.content ? (
           <p className="px-1 whitespace-pre-wrap break-words">
-            {m.content}
+            {m.content.split(/(https?:\/\/\S+)/).map((part, i) => (i % 2
+              ? <a key={i} href={part} target="_blank" rel="noreferrer" className="break-all underline">{part}</a>
+              : part))}
             <span className="float-right ml-2 mt-1.5 flex items-center gap-1 text-[10px] leading-4">
               <span className="opacity-50">{bubbleTime(m.created_at)}</span>
               {mine && <Ticks m={m} />}

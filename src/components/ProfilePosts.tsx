@@ -45,6 +45,7 @@ export default function ProfilePosts({ username }: { username: string }) {
           {p.file_url && <FileAttachment url={p.file_url} name={p.file_name} />}
           <div className="flex items-center gap-3 mt-3 text-xs text-muted">
             <span>{formatRelativeTime(p.created_at)}</span>
+            <span>{p.view_count || 0} view{p.view_count === 1 ? '' : 's'}</span>
             {p.like_count > 0 && <span>{p.like_count} like{p.like_count === 1 ? '' : 's'}</span>}
             {p.comment_count > 0 && <span>{p.comment_count} comment{p.comment_count === 1 ? '' : 's'}</span>}
           </div>
