@@ -46,6 +46,14 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: `${NAME}: ${TAGLINE}`, description: DESCRIPTION },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
   manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icon-96.png", sizes: "96x96", type: "image/png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -61,6 +69,9 @@ const structured = {
       "@id": `${SITE}/#organization`,
       name: NAME,
       url: SITE,
+      logo: `${SITE}/icon-512.png`,
+      image: `${SITE}/opengraph-image`,
+      alternateName: ["CREET marketplace", "creet.name.ng"],
       description: DESCRIPTION,
       founder: { "@type": "Person", name: FOUNDER },
       parentOrganization: { "@type": "Organization", name: COMPANY },

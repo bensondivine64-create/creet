@@ -15,6 +15,21 @@ const sections = [
   ['Stay connected', 'Share posts and videos, follow verified accounts and chat with anyone from their profile.'],
 ];
 
+const faq = [
+  ['What is CREET?', 'CREET is an online marketplace and social network where people hire freelancers, buy and sell products, and post requests. Its official website is creet.name.ng.'],
+  ['Who founded CREET?', `CREET was founded by ${FOUNDER} and is built by ${COMPANY}.`],
+  ['How do I join CREET?', 'Open creet.name.ng, choose Buyer, Freelancer or Vendor, and create your account.'],
+  ['How do I hire a freelancer on CREET?', 'Browse the gigs, open the freelancer profile and send them a message describing the job.'],
+  ['How do I sell on CREET?', 'Sign up as a vendor to list products, or as a freelancer to offer your services as gigs.'],
+  ['Can I chat with people on CREET?', 'Yes. You can message people from their profile and send text, photos and voice notes.'],
+];
+
+const faqData = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+};
+
 export default function AboutPage() {
   return (
     <main className="min-h-screen bg-black px-6 py-10">
@@ -31,6 +46,17 @@ export default function AboutPage() {
             <p className="mt-1 leading-relaxed text-muted">{text}</p>
           </section>
         ))}
+
+        <section className="mt-10">
+          <h2 className="text-xl font-bold text-fg">Questions about CREET</h2>
+          {faq.map(([q, a]) => (
+            <div key={q} className="mt-5">
+              <h3 className="font-semibold text-fg">{q}</h3>
+              <p className="mt-1 leading-relaxed text-muted">{a}</p>
+            </div>
+          ))}
+        </section>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqData) }} />
 
         <section className="mt-10 rounded-2xl border border-line p-5">
           <h2 className="text-lg font-bold text-fg">Founder</h2>
