@@ -249,11 +249,12 @@ export function MessageList({ messages, isMine, who, onReply, empty, footer, onR
   );
 }
 
-export function Composer({ onSend, reply, onCancelReply, placeholder = 'Message' }: {
+export function Composer({ onSend, reply, onCancelReply, onActivity, placeholder = 'Message' }: {
   onSend: (out: Outgoing) => Promise<void>;
   reply: { id: number; name: string; text: string } | null;
   onCancelReply: () => void;
   placeholder?: string;
+  onActivity?: (kind: '' | 'typing' | 'recording') => void;
 }) {
   const { showToast } = useToast();
   const [text, setText] = useState('');
@@ -294,6 +295,14 @@ export function Composer({ onSend, reply, onCancelReply, placeholder = 'Message'
   const rec = useRef<{ recorder: MediaRecorder; stream: MediaStream; ctx: AudioContext; timer: ReturnType<typeof setInterval>; levels: number[]; start: number; keep: boolean } | null>(null);
   const starting = useRef(false);
   const alive = useRef(true);
+
+  useEffect(() => {
+    if (recording) { onActivity?.('recording'); return; }
+    if (!text.trim()) { onActivity?.(''); return; }
+    onActivity?.('typing');
+    const idle = setTimeout(() => onActivity?.(''), 4000);
+    return () => clearTimeout(idle);
+  }, [text, recording]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     alive.current = true;

@@ -2,6 +2,7 @@
 
 import VerifiedBadge from '@/components/VerifiedBadge';
 import { useOutbox } from '@/lib/useOutbox';
+import { useActivity } from '@/lib/useActivity';
 import { hasCache, useCachedState } from '@/lib/pageCache';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
@@ -42,6 +43,8 @@ export default function ConversationPage() {
     return () => clearInterval(t);
   }, [user, load]);
 
+  const activity = useActivity(id, !!user);
+
   const { pending, send, retry } = useOutbox(async (out) => {
     await postForm(`/chat/${id}`, out);
     await load().catch(() => {});
@@ -64,7 +67,9 @@ export default function ConversationPage() {
               <Avatar avatar={other.avatar} name={other.full_name} size={38} />
               <span className="min-w-0">
                 <span className="flex items-center gap-1 text-[15px] font-semibold text-white"><span className="truncate">{other.full_name}</span>{other.verified && <VerifiedBadge size={15} />}</span>
-                {other.is_online && <span className="block text-xs text-green-400">Active now</span>}
+                {activity.other ? (
+                  <span className="block animate-pulse text-xs text-green-400">{activity.other === 'recording' ? 'recording voice note...' : 'typing...'}</span>
+                ) : other.is_online && <span className="block text-xs text-green-400">Active now</span>}
               </span>
             </Link>
           )}
@@ -75,7 +80,7 @@ export default function ConversationPage() {
         empty={<p className="py-10 text-center text-sm text-white/40">
           {state === 'loading' ? 'Loading...' : state === 'error' ? "Couldn't load this chat" : 'Say hello 👋'}
         </p>} />
-      <Composer onSend={send} reply={reply} onCancelReply={() => setReply(null)} />
+      <Composer onActivity={activity.report} onSend={send} reply={reply} onCancelReply={() => setReply(null)} />
     </main>
   );
 }
