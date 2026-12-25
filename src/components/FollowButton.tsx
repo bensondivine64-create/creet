@@ -27,6 +27,7 @@ export default function FollowButton({ userId }: { userId: number }) {
     try {
       if (next) await followUser(userId);
       else await unfollowUser(userId);
+      window.dispatchEvent(new Event('creet:follow'));
     } catch (err) {
       setFollowing(!next);
       showToast(err instanceof Error ? err.message : 'Could not update follow status', 'error');

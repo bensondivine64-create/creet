@@ -1,5 +1,6 @@
 'use client';
 
+import FollowCounts from '@/components/FollowCounts';
 import ProfileSkeleton from '@/components/ProfileSkeleton';
 import { parseTime } from '@/lib/time';
 import ListingCover from '@/components/ListingCover';
@@ -267,6 +268,7 @@ export default function PublicProfilePage() {
               {profile.is_recruiter && <RecruiterBadge size={16} />}
             </div>
             <div className="text-sm text-muted">@{profile.username}</div>
+            {viewer && profile.id ? <FollowCounts userId={profile.id} verified={!!profile.verified_badge} /> : null}
             <div className="text-sm text-fg/70 mt-1">{headline}</div>
 
             {profile.short_bio && (

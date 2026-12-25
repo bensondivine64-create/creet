@@ -1,5 +1,6 @@
 'use client';
 
+import FollowCounts from '@/components/FollowCounts';
 import { parseTime } from '@/lib/time';
 import { hasCache, useCachedState } from '@/lib/pageCache';
 import PageHeader from '@/components/PageHeader';
@@ -234,6 +235,7 @@ export default function ProfilePage() {
               {user.is_recruiter && <RecruiterBadge size={16} />}
             </div>
             <div className="text-sm text-muted">@{user.username}</div>
+            <FollowCounts userId={user.id} verified={!!user.verified_badge} />
             <div className="text-sm text-fg/70 mt-1">{headline}</div>
 
             {user.short_bio && (
