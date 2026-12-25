@@ -60,6 +60,15 @@ export default function PostCard({ post, isMine, onDelete, onPlay, onChange }: {
     return () => { clearTimeout(wait); watch.disconnect(); };
   }, [post.id]);
 
+  useEffect(() => {
+    const update = (e: Event) => {
+      const n = (e as CustomEvent<Record<number, number>>).detail[post.id];
+      if (n !== undefined && n !== post.view_count) onChange(post.id, { view_count: n });
+    };
+    window.addEventListener('creet:views', update);
+    return () => window.removeEventListener('creet:views', update);
+  }, [post.id, post.view_count, onChange]);
+
   async function toggleLike() {
     setLikeLoading(true);
     const prevLiked = liked;

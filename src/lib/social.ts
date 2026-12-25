@@ -29,7 +29,9 @@ export function recordView(postId: number) {
     const ids = waiting;
     waiting = [];
     timer = null;
-    apiCall('/posts/views', { method: 'POST', body: { ids } }).catch(() => ids.forEach((id) => sent.delete(id)));
+    apiCall<{ views?: Record<number, number> }>('/posts/views', { method: 'POST', body: { ids } })
+      .then((res) => window.dispatchEvent(new CustomEvent('creet:views', { detail: res.views || {} })))
+      .catch(() => ids.forEach((id) => sent.delete(id)));
   }, 1500);
 }
 
