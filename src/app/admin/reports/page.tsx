@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { useRequireAdmin } from '@/contexts/useRequireAdmin';
 import { getAdminReports, resolveReport, AdminReport } from '@/lib/reports';
 import { useToast } from '@/contexts/ToastContext';
+import { useStaffRole } from '@/lib/console';
 import { AdminScreen, Chips, Empty } from '@/components/AdminUI';
 
 export default function AdminReportsPage() {
   const { user, loading } = useRequireAdmin();
   const { showToast } = useToast();
+  const role = useStaffRole();
   const [reports, setReports] = useState<AdminReport[]>([]);
   const [status, setStatus] = useState('pending');
   const [busy, setBusy] = useState(true);
@@ -52,6 +54,7 @@ export default function AdminReportsPage() {
               {r.description && <p className="mt-2 text-sm text-fg">{r.description}</p>}
               <div className="mt-3 flex gap-2">
                 {r.target_type === 'listing' && <Link href={`/listing/${r.target_id}`} className="flex-1 rounded-full border border-line py-2.5 text-center text-[13px] font-semibold text-fg">View listing</Link>}
+                {r.target_type === 'user' && (user.is_admin || role === 'app') && <Link href={`/staff/users?id=${r.target_id}`} className="flex-1 rounded-full border border-line py-2.5 text-center text-[13px] font-semibold text-fg">Manage user</Link>}
                 {r.status === 'pending' && <button type="button" onClick={() => resolve(r.id)} className="flex-1 rounded-full bg-blue py-2.5 text-[13px] font-semibold text-black">Resolve</button>}
               </div>
             </div>

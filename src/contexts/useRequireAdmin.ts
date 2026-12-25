@@ -8,7 +8,7 @@ import { getMyRole, StaffRole } from '@/lib/staff';
 // admin screens each staff role may open (the server checks again)
 const SCREENS: Record<StaffRole, string[]> = {
   support: ['/admin/reports'],
-  app: ['/admin/listings', '/admin/posts', '/admin/online', '/admin/insights', '/admin/reports', '/admin/announce', '/admin/branding'],
+  app: ['/staff', '/staff/users', '/staff/content', '/staff/activity', '/staff/more', '/admin/listings', '/admin/posts', '/admin/online', '/admin/insights', '/admin/reports', '/admin/announce', '/admin/branding'],
 };
 
 export function useRequireAdmin() {

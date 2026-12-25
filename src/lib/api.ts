@@ -1,4 +1,5 @@
 import { rememberPeople } from '@/lib/people';
+import { forgetToken } from '@/lib/accounts';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api';
 
@@ -11,10 +12,12 @@ interface ApiOptions {
 export class ApiError extends Error {
   status: number;
   errorCode?: string;
-  constructor(message: string, status: number, errorCode?: string) {
+  data?: { until?: string | null; reason?: string | null };
+  constructor(message: string, status: number, errorCode?: string, data?: ApiError['data']) {
     super(message);
     this.status = status;
     this.errorCode = errorCode;
+    this.data = data;
   }
 }
 
@@ -63,6 +66,15 @@ async function send(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
+function signOutSuspended(data: { until?: string | null; reason?: string | null }) {
+  if (typeof window === 'undefined' || !localStorage.getItem('creet_token')) return;
+  forgetToken(localStorage.getItem('creet_token'));
+  localStorage.removeItem('creet_token');
+  localStorage.removeItem('creet_user');
+  sessionStorage.setItem('creet_suspended', JSON.stringify({ until: data.until, reason: data.reason }));
+  window.location.replace('/login');
+}
+
 export async function apiCall<T = unknown>(path: string, options: ApiOptions = {}): Promise<T> {
   const { method = 'GET', body, auth = true } = options;
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -87,7 +99,8 @@ export async function apiCall<T = unknown>(path: string, options: ApiOptions = {
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    throw new ApiError(data.detail || `Request failed with status ${res.status}`, res.status, data.error_code);
+    if (auth && data.error_code === 'account_suspended') signOutSuspended(data);
+    throw new ApiError(data.detail || `Request failed with status ${res.status}`, res.status, data.error_code, data);
   }
 
   rememberPeople(data);

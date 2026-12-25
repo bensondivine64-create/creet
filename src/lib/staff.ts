@@ -1,7 +1,7 @@
 import { apiCall } from '@/lib/api';
 
 export type StaffRole = 'support' | 'app';
-export interface StaffMember { username: string; full_name: string; role: StaffRole }
+export interface StaffMember { username: string; full_name: string; role: StaffRole; avatar?: string | null; last_active?: string | null }
 
 export const ROLE_NAMES: Record<StaffRole, string> = { support: 'Customer support', app: 'App management' };
 

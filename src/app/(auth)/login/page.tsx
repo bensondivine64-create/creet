@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { parseTime } from '@/lib/time';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
@@ -17,7 +18,18 @@ export default function LoginPage() {
   const [captchaToken, setCaptchaToken] = useState('');
   const [captchaKey, setCaptchaKey] = useState(0);
   const [error, setError] = useState('');
-  const [suspended, setSuspended] = useState(false);
+  const [suspended, setSuspended] = useState<{ until?: string | null; reason?: string | null } | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('creet_suspended');
+      if (!raw) return;
+      sessionStorage.removeItem('creet_suspended');
+      setSuspended(JSON.parse(raw));
+    } catch {
+      // storage unavailable
+    }
+  }, []);
   const [loading, setLoading] = useState(false);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -34,7 +46,8 @@ export default function LoginPage() {
 
   function handleAuthError(err: unknown) {
     if (err instanceof ApiError && err.errorCode === 'account_suspended') {
-      setSuspended(true);
+      setSuspended(err.data || {});
+      setLoading(false);
       return;
     }
     setError(err instanceof Error ? err.message : 'Something went wrong');
@@ -70,7 +83,7 @@ export default function LoginPage() {
       routeAfterAuth(res.user);
     } catch (err) {
       if (err instanceof ApiError && err.errorCode === 'account_suspended') {
-        setSuspended(true);
+        setSuspended(err.data || {});
         setLoading(false);
         return;
       }
@@ -94,10 +107,16 @@ export default function LoginPage() {
         </div>
         <h1 className="font-display text-xl font-bold text-fg mb-2">This account has been suspended</h1>
         <p className="text-sm text-muted max-w-xs leading-relaxed">
-          If you think this is a mistake, please contact CREET support for help.
+          {suspended.until
+            ? `You can log in again after ${parseTime(suspended.until).toLocaleString()}.`
+            : 'This suspension has no end date.'}
+        </p>
+        {suspended.reason && <p className="mt-3 max-w-xs text-sm text-fg">Reason: {suspended.reason}</p>}
+        <p className="mt-3 max-w-xs text-xs text-muted">
+          If you think this is a mistake, email hello@creet.name.ng.
         </p>
         <button
-          onClick={() => setSuspended(false)}
+          onClick={() => setSuspended(null)}
           className="mt-8 text-sm text-fg underline underline-offset-2"
         >
           Back to login

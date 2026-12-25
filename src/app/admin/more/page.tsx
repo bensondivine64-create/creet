@@ -43,6 +43,7 @@ export default function AdminMorePage() {
   return (
     <AdminScreen title="More">
       <div className="space-y-2">
+        <Link href="/staff" className={`${action} block text-fg`}>App management</Link>
         <Link href="/admin/staff" className={`${action} block text-fg`}>Team roles</Link>
         <Link href="/admin/online" className={`${action} block text-fg`}>Online now</Link>
         <Link href="/admin/insights" className={`${action} block text-fg`}>Insights</Link>

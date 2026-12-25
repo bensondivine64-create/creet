@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import ConsoleNav from '@/components/console/ConsoleNav';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -18,6 +19,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <>
       {children}
+      {!isAdmin && <ConsoleNav />}
       {isAdmin && path !== '/admin/ai' && (
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-black/95 backdrop-blur-xl" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
           <div className="mx-auto grid max-w-2xl grid-cols-5">

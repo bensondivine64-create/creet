@@ -5,16 +5,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useRequireAnyAuth } from '@/contexts/useRequireAnyAuth';
 import { AdminScreen, action } from '@/components/AdminUI';
-import { getMyRole, ROLE_NAMES, StaffRole } from '@/lib/staff';
-
-const TOOLS: Record<StaffRole, [string, string][]> = {
-  support: [['/admin/support', 'Support chats'], ['/admin/reports', 'Reports']],
-  app: [
-    ['/admin/posts', 'Posts'], ['/admin/listings', 'Listings'], ['/admin/reports', 'Reports'],
-    ['/admin/online', 'Who is online'], ['/admin/insights', 'Growth numbers'],
-    ['/admin/announce', 'Announcements'], ['/admin/branding', 'App logo'],
-  ],
-};
+import Dashboard from '@/components/console/Dashboard';
+import { getMyRole, StaffRole } from '@/lib/staff';
 
 export default function StaffPage() {
   const { user } = useRequireAnyAuth();
@@ -23,19 +15,20 @@ export default function StaffPage() {
 
   useEffect(() => {
     if (!user) return;
+    if (user.is_admin) { setRole('app'); return; }
     getMyRole()
       .then((r) => (r.role ? setRole(r.role) : router.replace('/settings')))
       .catch(() => router.replace('/settings'));
   }, [user, router]);
 
   if (!user || !role) return <div className="min-h-screen bg-paper" />;
+  if (role === 'app') return <Dashboard />;
 
   return (
-    <AdminScreen title={ROLE_NAMES[role]} subtitle="CREET team" back="/settings">
+    <AdminScreen title="Customer support" subtitle="CREET team" back="/settings">
       <div className="space-y-2">
-        {TOOLS[role].map(([href, label]) => (
-          <Link key={href} href={href} className={`${action} block text-fg`}>{label}</Link>
-        ))}
+        <Link href="/admin/support" className={`${action} block text-fg`}>Support chats<span className="block text-xs font-normal text-muted">Keep it open to receive the next waiting user</span></Link>
+        <Link href="/admin/reports" className={`${action} block text-fg`}>Reports<span className="block text-xs font-normal text-muted">Problems users have reported</span></Link>
       </div>
     </AdminScreen>
   );
