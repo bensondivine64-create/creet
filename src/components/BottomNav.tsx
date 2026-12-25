@@ -113,7 +113,7 @@ export default function BottomNav() {
         })
         .catch(() => {});
     load();
-    const t = setInterval(load, 45000);
+    const t = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 45000);
     return () => {
       alive = false;
       clearInterval(t);

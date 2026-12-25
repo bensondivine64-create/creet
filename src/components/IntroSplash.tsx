@@ -17,11 +17,11 @@ export default function IntroSplash() {
       setVisible(false);
       return;
     }
-    const exitTimer = setTimeout(() => setExiting(true), 1000);
+    const exitTimer = setTimeout(() => setExiting(true), 300);
     const hideTimer = setTimeout(() => {
       setVisible(false);
       sessionStorage.setItem('creet_intro_seen', '1');
-    }, 1500);
+    }, 800);
     // exit animation is 0.5s (see tailwind.config.js), starts at 1000ms -> ends at 1500ms, matching hideTimer
     return () => {
       clearTimeout(exitTimer);
@@ -33,7 +33,7 @@ export default function IntroSplash() {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-black ${
+      className={`creet-splash fixed inset-0 z-50 flex flex-col items-center justify-center bg-black ${
         exiting ? 'animate-splash-out' : ''
       }`}
     >

@@ -155,3 +155,13 @@ img { -webkit-user-drag: none; }
 @media (display-mode: standalone) {
   button, a, nav, header { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 }
+
+/* creet top space: headers keep their own space below the status bar */
+.safe-top.pt-5 { padding-top: calc(1.25rem + env(safe-area-inset-top, 0px)); }
+.safe-top.py-4 { padding-top: calc(1rem + env(safe-area-inset-top, 0px)); }
+.safe-top.pt-3, .safe-top.pb-3:not(.pt-5) { padding-top: calc(0.75rem + env(safe-area-inset-top, 0px)); }
+.safe-top.py-2 { padding-top: calc(0.5rem + env(safe-area-inset-top, 0px)); }
+
+.page-in { animation: page-in .12s ease-out; }
+@keyframes page-in { from { opacity: .6; } }
+@media (display-mode: standalone) { .creet-splash { display: none !important; } }

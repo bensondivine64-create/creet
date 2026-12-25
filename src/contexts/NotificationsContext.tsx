@@ -59,7 +59,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
 
     // First load for this user shows loading state; background refreshes don't.
     fetchNotifications(false);
-    intervalRef.current = setInterval(() => fetchNotifications(true), REFRESH_INTERVAL_MS);
+    intervalRef.current = setInterval(() => { if (document.visibilityState === 'visible') fetchNotifications(true); }, REFRESH_INTERVAL_MS);
 
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
