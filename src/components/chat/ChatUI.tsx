@@ -190,6 +190,15 @@ export function MessageList({ messages, isMine, who, onReply, empty, footer, onR
 }) {
   const box = useRef<HTMLDivElement>(null);
   const first = useRef(true);
+  const stick = useRef(true);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const watch = new ResizeObserver(() => { if (stick.current) el.scrollTo({ top: el.scrollHeight }); });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
   const [image, setImage] = useState<string | null>(null);
   const lastId = messages.length ? messages[messages.length - 1].id : 0;
 
@@ -211,7 +220,7 @@ export function MessageList({ messages, isMine, who, onReply, empty, footer, onR
 
   let day = '';
   return (
-    <div ref={box} className="flex-1 min-h-0 overflow-y-auto bg-black px-3 py-3">
+    <div ref={box} onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }} className="flex-1 min-h-0 overflow-y-auto bg-black px-3 py-3">
       {messages.length === 0 && empty}
       {messages.map((m) => {
         const d = dayLabel(m.created_at);
@@ -254,6 +263,33 @@ export function Composer({ onSend, reply, onCancelReply, placeholder = 'Message'
   const [seconds, setSeconds] = useState(0);
   const [live, setLive] = useState<number[]>([]);
   const gallery = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 144)}px`;
+  }, [text, recording]);
+
+  // keeps the chat above the phone keyboard
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!view) return;
+    const root = document.documentElement;
+    const fit = () => {
+      root.style.setProperty('--vvh', `${view.height}px`);
+      window.scrollTo(0, 0);
+    };
+    fit();
+    view.addEventListener('resize', fit);
+    view.addEventListener('scroll', fit);
+    return () => {
+      view.removeEventListener('resize', fit);
+      view.removeEventListener('scroll', fit);
+      root.style.removeProperty('--vvh');
+    };
+  }, []);
   const camera = useRef<HTMLInputElement>(null);
   const rec = useRef<{ recorder: MediaRecorder; stream: MediaStream; ctx: AudioContext; timer: ReturnType<typeof setInterval>; levels: number[]; start: number; keep: boolean } | null>(null);
   const starting = useRef(false);
@@ -383,9 +419,9 @@ export function Composer({ onSend, reply, onCancelReply, placeholder = 'Message'
             <button type="button" onClick={() => setEmoji((v) => !v)} aria-label="Emoji" className="h-12 w-10 shrink-0 flex items-center justify-center">
               <Icon d="M12 21a9 9 0 100-18 9 9 0 000 18zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />
             </button>
-            <textarea value={text} rows={Math.min(5, text.split('\n').length)} placeholder={placeholder}
+            <textarea ref={input} value={text} rows={1} placeholder={placeholder}
               onChange={(e) => setText(e.target.value)} onFocus={() => setEmoji(false)}
-              className="min-w-0 flex-1 resize-none scrollbar-hide placeholder:whitespace-nowrap bg-transparent py-3 text-[16px] leading-6 text-white placeholder:text-white/45 focus:outline-none" />
+              className="min-w-0 flex-1 max-h-36 resize-none overflow-y-auto scrollbar-hide placeholder:whitespace-nowrap bg-transparent py-3 text-[16px] leading-6 text-white placeholder:text-white/45 focus:outline-none" />
             <button type="button" onClick={() => gallery.current?.click()} aria-label="Attach photo" className="h-12 w-10 shrink-0 flex items-center justify-center">
               <Icon d="M21 11l-8.5 8.5a5 5 0 01-7-7L14 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L15 7" />
             </button>
