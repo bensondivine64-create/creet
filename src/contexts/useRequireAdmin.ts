@@ -1,12 +1,21 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { getMyRole, StaffRole } from '@/lib/staff';
+
+// admin screens each staff role may open (the server checks again)
+const SCREENS: Record<StaffRole, string[]> = {
+  support: ['/admin/reports'],
+  app: ['/admin/listings', '/admin/posts', '/admin/online', '/admin/insights', '/admin/reports', '/admin/announce', '/admin/branding'],
+};
 
 export function useRequireAdmin() {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const path = usePathname();
+  const [staffOk, setStaffOk] = useState('');
 
   useEffect(() => {
     if (loading) return;
@@ -14,10 +23,18 @@ export function useRequireAdmin() {
       router.replace('/login');
       return;
     }
-    if (!user.is_admin) {
-      router.replace('/');
-    }
-  }, [user, loading, router]);
+    if (user.is_admin) return;
+    let alive = true;
+    getMyRole()
+      .then(({ role }) => {
+        if (!alive) return;
+        if (role && SCREENS[role]?.includes(path)) setStaffOk(path);
+        else router.replace(role ? '/staff' : '/');
+      })
+      .catch(() => { if (alive) router.replace('/'); });
+    return () => { alive = false; };
+  }, [user, loading, router, path]);
 
-  return { user, loading };
+  const allowed = !!user && (user.is_admin || staffOk === path);
+  return { user: allowed ? user : null, loading };
 }

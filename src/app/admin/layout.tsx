@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
 
 const TABS = [
   { href: '/admin', label: 'Home', d: 'M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z' },
@@ -13,10 +14,11 @@ const TABS = [
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const isAdmin = !!useAuth().user?.is_admin;
   return (
     <>
       {children}
-      {path !== '/admin/ai' && (
+      {isAdmin && path !== '/admin/ai' && (
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-black/95 backdrop-blur-xl" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
           <div className="mx-auto grid max-w-2xl grid-cols-5">
             {TABS.map((t) => {

@@ -1,0 +1,11 @@
+import { apiCall } from '@/lib/api';
+
+export type StaffRole = 'support' | 'app';
+export interface StaffMember { username: string; full_name: string; role: StaffRole }
+
+export const ROLE_NAMES: Record<StaffRole, string> = { support: 'Customer support', app: 'App management' };
+
+export const getMyRole = () => apiCall<{ role: StaffRole | null }>('/admin/staff/me');
+export const listStaff = () => apiCall<{ staff: StaffMember[] }>('/admin/staff');
+export const setStaff = (username: string, role: StaffRole | '') =>
+  apiCall('/admin/staff', { method: 'POST', body: { username, role } });

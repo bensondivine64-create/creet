@@ -1,5 +1,6 @@
 'use client';
 
+import StaffLink from '@/components/StaffLink';
 import AccountSwitcher from '@/components/AccountSwitcher';
 import PageHeader from '@/components/PageHeader';
 import Link from 'next/link';
@@ -207,6 +208,7 @@ export default function SettingsPage() {
           <span className="text-fg font-medium text-sm">Install the app</span>
         </button>
 
+        <StaffLink />
         <button
           onClick={handleLogout}
           style={{ animationDelay: '280ms' }}
