@@ -2,6 +2,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import HomeAuthRedirect from '@/components/HomeAuthRedirect';
 
+export const metadata = { alternates: { canonical: 'https://creet.name.ng' } };
+
 export default function HomePage() {
   return (
     <main className="relative min-h-screen w-full overflow-hidden bg-ink text-white">
@@ -53,6 +55,9 @@ export default function HomePage() {
           <Link href="/login" className="text-white/80 underline underline-offset-2 hover:text-white">
             Log in
           </Link>
+        </p>
+        <p className="mt-3 text-center text-xs text-white/40">
+          <Link href="/about">About CREET</Link> · <Link href="/browse">Browse</Link> · <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link>
         </p>
       </div>
     </main>

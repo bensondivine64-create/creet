@@ -12,6 +12,7 @@ import AttributionCapture from "@/components/AttributionCapture";
 import FeedbackPrompt from "@/components/FeedbackPrompt";
 import PageTransition from "@/components/PageTransition";
 import BrandIcon from "@/components/BrandIcon";
+import { COMPANY, DESCRIPTION, FOUNDER, NAME, SITE, TAGLINE } from "@/lib/seo";
 import "./globals.css";
 
 const display = Sora({
@@ -32,14 +33,40 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CREET",
-  description: "CREET — buy, hire, and sell, all in one place.",
+  metadataBase: new URL(SITE),
+  title: { default: `${NAME}: ${TAGLINE}`, template: `%s | ${NAME}` },
+  description: DESCRIPTION,
+  applicationName: NAME,
+  keywords: ["CREET", "freelancers in Nigeria", "hire freelancers", "online marketplace", "buy and sell online", "sell services online", "gigs", "vendors", "Benson Divine", "CU_RIOUS TECH"],
+  authors: [{ name: FOUNDER, url: `${SITE}/about` }],
+  creator: FOUNDER,
+  publisher: COMPANY,
+  category: "marketplace",
+  openGraph: { type: "website", siteName: NAME, locale: "en_NG", title: `${NAME}: ${TAGLINE}`, description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: `${NAME}: ${TAGLINE}`, description: DESCRIPTION },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
     title: "CREET",
   },
+};
+
+const structured = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${SITE}/#organization`,
+      name: NAME,
+      url: SITE,
+      description: DESCRIPTION,
+      founder: { "@type": "Person", name: FOUNDER },
+      parentOrganization: { "@type": "Organization", name: COMPANY },
+    },
+    { "@type": "WebSite", "@id": `${SITE}/#website`, url: SITE, name: NAME, publisher: { "@id": `${SITE}/#organization` } },
+  ],
 };
 
 export const viewport: Viewport = {
@@ -59,6 +86,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${display.variable} ${body.variable} ${mono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-body text-fg bg-paper">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structured) }} />
         <IntroSplash />
         <AuthProvider>
           <ToastProvider>
