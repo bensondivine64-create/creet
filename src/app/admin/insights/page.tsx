@@ -2,69 +2,59 @@
 
 import { useEffect, useState } from 'react';
 import { useRequireAdmin } from '@/contexts/useRequireAdmin';
-import { useToast } from '@/contexts/ToastContext';
-import { getInsights, exportUsers } from '@/lib/adminEmail';
+import { getInsights, Insights } from '@/lib/adminExtra';
 import { AdminScreen, Empty } from '@/components/AdminUI';
-
-type Data = Awaited<ReturnType<typeof getInsights>>;
 
 export default function AdminInsightsPage() {
   const { user, loading } = useRequireAdmin();
-  const { showToast } = useToast();
-  const [data, setData] = useState<Data | null>(null);
+  const [data, setData] = useState<Insights | null>(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (!user) return;
-    getInsights().then(setData).catch(() => showToast('Could not load insights', 'error'));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    getInsights().then(setData).catch((e) => setError(e instanceof Error ? e.message : 'Could not load'));
   }, [user]);
-
-  async function download() {
-    try {
-      const { rows } = await exportUsers();
-      const csv = [['Name', 'Username', 'Email', 'Role', 'Status', 'Joined'], ...rows]
-        .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
-        .join('\n');
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-      link.download = 'creet-users.csv';
-      link.click();
-      URL.revokeObjectURL(link.href);
-    } catch {
-      showToast('Could not download', 'error');
-    }
-  }
 
   if (loading || !user) return <div className="min-h-screen bg-paper" />;
 
+  const card = (label: string, value: number) => (
+    <div key={label} className="rounded-2xl border border-line bg-mist p-4">
+      <div className="font-display text-2xl font-extrabold text-fg">{value}</div>
+      <div className="mt-1 text-xs text-muted">{label}</div>
+    </div>
+  );
   const top = Math.max(1, ...(data?.signups.map((s) => s.count) || []));
 
   return (
-    <AdminScreen title="Insights" back="/admin/more">
-      {!data && <Empty>Loading...</Empty>}
+    <AdminScreen title="Insights" subtitle="How CREET is growing" back="/admin/more">
+      {error && <p className="py-4 text-center text-sm text-red-400">{error}</p>}
+      {!data && !error && <Empty>Loading...</Empty>}
       {data && (
         <>
-          <div className="rounded-2xl border border-line bg-mist p-4">
-            <p className="mb-3 text-sm font-semibold text-fg">New users, last 7 days</p>
-            <div className="flex h-36 items-end gap-2">
-              {data.signups.map((s) => (
-                <div key={s.date} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                  <span className="text-[11px] text-fg">{s.count}</span>
-                  <div className="w-full rounded-t-md bg-blue" style={{ height: `${(s.count / top) * 70}%`, minHeight: 2 }} />
-                  <span className="text-[10px] text-muted">{new Date(s.date).toLocaleDateString(undefined, { weekday: 'short' })}</span>
-                </div>
-              ))}
-            </div>
+          <div className="grid grid-cols-2 gap-3">
+            {card('New users today', data.new_users_today)}
+            {card('New users in 7 days', data.new_users_week)}
+            {card('Posts today', data.posts_today)}
+            {card('Messages today', data.messages_today)}
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-3">
-            {['buyer', 'freelancer', 'vendor'].map((r) => (
-              <div key={r} className="rounded-2xl border border-line bg-mist p-3 text-center">
-                <div className="font-display text-2xl font-extrabold text-fg">{data.roles[r] || 0}</div>
-                <div className="text-xs capitalize text-muted">{r}s</div>
+          <h2 className="mb-3 mt-6 font-display text-base font-bold text-fg">Sign ups, last 7 days</h2>
+          <div className="flex h-36 items-end gap-2 rounded-2xl border border-line bg-mist p-4">
+            {data.signups.map((s, i) => (
+              <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                <span className="text-[11px] text-fg">{s.count}</span>
+                <span className="w-full rounded-t bg-white/80" style={{ height: `${(s.count / top) * 65}%`, minHeight: 2 }} />
+                <span className="text-[10px] text-muted">{s.day}</span>
               </div>
             ))}
           </div>
-          <button type="button" onClick={download} className="mt-4 w-full rounded-full bg-blue py-3.5 text-sm font-bold text-black">Download user list (CSV)</button>
+          <h2 className="mb-3 mt-6 font-display text-base font-bold text-fg">Totals</h2>
+          <div className="grid grid-cols-2 gap-3">
+            {card('Users', data.users)}
+            {card('Listings', data.listings)}
+            {card('Posts', data.posts)}
+            {card('Messages', data.messages)}
+            {Object.entries(data.roles).map(([role, n]) => card(`${role}s`, n))}
+          </div>
         </>
       )}
     </AdminScreen>

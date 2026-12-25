@@ -147,3 +147,11 @@ input:user-invalid, textarea:user-invalid, select:user-invalid {
 @media (prefers-reduced-motion: reduce) {
   .nav-pop { animation: none !important; }
 }
+
+/* creet installed app */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+body { overflow-x: clip; }
+img { -webkit-user-drag: none; }
+@media (display-mode: standalone) {
+  button, a, nav, header { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}

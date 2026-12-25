@@ -195,6 +195,18 @@ export default function SettingsPage() {
           )}
         </div>
 
+        <Row href="/faq" icon={<ListBulletIcon />} title="FAQ and help" subtitle="Answers and support" delay={130} />
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event('creet:install'))}
+          className="w-full flex items-center gap-4 py-4 border-b border-line text-left active:opacity-60"
+        >
+          <span className="text-muted shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" /></svg>
+          </span>
+          <span className="text-fg font-medium text-sm">Install the app</span>
+        </button>
+
         <button
           onClick={handleLogout}
           style={{ animationDelay: '280ms' }}

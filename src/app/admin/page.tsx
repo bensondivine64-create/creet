@@ -31,6 +31,9 @@ export default function AdminHomePage() {
       {!stats && !error && <Empty>Loading...</Empty>}
       {stats && (
         <>
+          <Link href="/admin/online" className="mb-4 flex items-center justify-between rounded-2xl border border-line bg-mist px-4 py-3.5 text-sm font-semibold text-fg">
+            <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-green-500" />See who is online</span><span>→</span>
+          </Link>
           {stats.pending_reports > 0 && (
             <Link href="/admin/reports" className="mb-4 flex items-center justify-between rounded-2xl border border-yellow-500/30 bg-yellow-500/10 px-4 py-3.5 text-sm font-semibold text-yellow-300">
               <span>{stats.pending_reports} report{stats.pending_reports === 1 ? '' : 's'} waiting</span><span>Review →</span>
@@ -47,8 +50,7 @@ export default function AdminHomePage() {
           <div className="grid grid-cols-3 gap-3 mb-7">
             {[['✉️', 'Email all', '/admin/email'], ['📊', 'Insights', '/admin/insights'], ['📣', 'Announce', '/admin/announce'], ['🖼️', 'App logo', '/admin/branding'], ['✨', 'Assistant', '/admin/ai']].map(([icon, label, href]) => (
               <Link key={href} href={href} className="rounded-2xl border border-line bg-mist py-4 text-center active:scale-[0.97]">
-                <div className="text-xl">{icon}</div>
-                <div className="mt-1 text-xs font-semibold text-fg">{label}</div>
+                <div className="text-xs font-semibold text-fg">{label}</div>
               </Link>
             ))}
           </div>
@@ -57,7 +59,7 @@ export default function AdminHomePage() {
           <div className="divide-y divide-white/10">
             {stats.recent_activity.map((a, i) => (
               <div key={i} className="flex items-center gap-3 py-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-mist">{a.type === 'signup' ? '👤' : '📦'}</span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-mist"><span className="h-2 w-2 rounded-full bg-white/60" /></span>
                 <div className="min-w-0">
                   <p className="text-sm text-fg truncate">{a.text}</p>
                   {a.created_at && <p className="text-xs text-muted">{new Date(a.created_at).toLocaleString()}</p>}

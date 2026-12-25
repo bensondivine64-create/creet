@@ -13,6 +13,7 @@ import FeedbackPrompt from "@/components/FeedbackPrompt";
 import PageTransition from "@/components/PageTransition";
 import BrandIcon from "@/components/BrandIcon";
 import { COMPANY, DESCRIPTION, FOUNDER, NAME, SITE, TAGLINE } from "@/lib/seo";
+import AppShell from "@/components/AppShell";
 import "./globals.css";
 
 const display = Sora({
@@ -105,6 +106,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <NotificationsProvider>
                 <PageTransition>{children}</PageTransition>
                 <FeedbackPrompt />
+                <AppShell />
               </NotificationsProvider>
             </ConfirmProvider>
           </ToastProvider>
