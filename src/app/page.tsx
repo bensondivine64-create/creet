@@ -60,7 +60,7 @@ export default function HomePage() {
           CREET was founded by Benson Divine and is built by CU_RIOUS TECH.
         </p>
         <p className="mt-3 text-center text-xs text-white/40">
-          <Link href="/about">About CREET</Link> · <Link href="/browse">Browse</Link> · <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link>
+          <Link href="/about">About CREET</Link> · <Link href="/faq">FAQ</Link> · <Link href="/browse">Browse</Link> · <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link>
         </p>
       </div>
     </main>

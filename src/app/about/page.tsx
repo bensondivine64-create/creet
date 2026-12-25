@@ -67,6 +67,7 @@ export default function AboutPage() {
 
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/browse" className="rounded-full bg-blue px-6 py-3 text-sm font-semibold text-black">Explore CREET</Link>
+          <Link href="/faq" className="rounded-full border border-line px-6 py-3 text-sm font-semibold text-fg">Read the FAQ</Link>
           <Link href="/" className="rounded-full border border-line px-6 py-3 text-sm font-semibold text-fg">Create an account</Link>
         </div>
       </article>
