@@ -197,6 +197,7 @@ export default function SettingsPage() {
           )}
         </div>
 
+        <Row href="/settings/feedback" icon={<StarIcon />} title="Send feedback" subtitle="Ideas, problems, or what you like" delay={128} />
         <Row href="/faq" icon={<ListBulletIcon />} title="FAQ and help" subtitle="Answers and support" delay={130} />
         <button
           type="button"

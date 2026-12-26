@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AdminScreen, Chips, Empty } from '@/components/AdminUI';
+import { FeedbackPanel, NotesPanel } from '@/components/console/TeamInbox';
 import Avatar from '@/components/Avatar';
 import { Skeletons, Stat, Title } from '@/components/console/Ui';
 import { useToast } from '@/contexts/ToastContext';
 import { useCachedState } from '@/lib/pageCache';
 import { formatRelativeTime } from '@/lib/time';
 import {
-  CommunityOverview, CommunityPerson, getCommunityOverview, pinPost, removeLive, spotlight, startTopic, welcomeMembers,
+  CommunityOverview, CommunityPerson, endPoll, getCommunityOverview, pinPost, startPoll, removeLive, spotlight, startTopic, welcomeMembers,
 } from '@/lib/community';
 
 const field = 'w-full rounded-2xl border border-line bg-black px-4 py-3 text-[15px] text-fg placeholder:text-muted focus:outline-none';
@@ -42,6 +43,8 @@ export default function CommunityDesk() {
   const [username, setUsername] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [question, setQuestion] = useState('');
+  const [options, setOptions] = useState(['', '', '', '']);
   const [error, setError] = useState('');
 
   const load = useCallback(
@@ -69,7 +72,7 @@ export default function CommunityDesk() {
 
   const waiting = data ? data.newcomers.filter((n) => !n.welcomed) : [];
   const live = data?.live;
-  const current: [keyof NonNullable<typeof live>, string, string][] = [];
+  const current: ['pinned' | 'spotlight' | 'prompt', string, string][] = [];
   if (live?.prompt) current.push(['prompt', 'Topic', live.prompt.title]);
   if (live?.pinned) current.push(['pinned', 'Pinned post', live.pinned.content || 'Photo or video']);
   if (live?.spotlight) current.push(['spotlight', 'Spotlight', live.spotlight.user.full_name]);
@@ -88,7 +91,7 @@ export default function CommunityDesk() {
           </div>
 
           <div className="mt-6">
-            <Chips value={tab} onChange={setTab} options={[['welcome', `Welcome (${waiting.length})`], ['quiet', `No reply (${data.quiet_posts.length})`], ['highlight', 'Highlight'], ['top', 'Top members']]} />
+            <Chips value={tab} onChange={setTab} options={[['welcome', `Welcome (${waiting.length})`], ['quiet', `No reply (${data.quiet_posts.length})`], ['highlight', 'Highlight'], ['top', 'Top members'], ['feedback', 'Feedback'], ['admins', 'To admins']]} />
           </div>
 
           {tab === 'welcome' && (
@@ -140,6 +143,23 @@ export default function CommunityDesk() {
                 </div>
               )}
 
+              <Title>Poll</Title>
+              {live?.poll && (
+                <div className="mb-3 rounded-2xl border border-line bg-mist p-4">
+                  <p className="text-sm font-semibold text-fg">{live.poll.question}</p>
+                  {live.poll.options.map((o, i) => <p key={i} className="mt-1 text-xs text-muted">{o}: {live.poll?.votes[i]}</p>)}
+                  <button type="button" disabled={busy} onClick={() => run(endPoll, 'Poll ended')} className="mt-3 rounded-full bg-red-500/15 px-4 py-2 text-[13px] font-semibold text-red-400">End poll</button>
+                </div>
+              )}
+              <div className="space-y-2">
+                <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={150} placeholder="Ask the community something" className={field} />
+                {options.map((o, i) => (
+                  <input key={i} value={o} onChange={(e) => setOptions(options.map((x, j) => (j === i ? e.target.value : x)))} maxLength={60} placeholder={`Option ${i + 1}${i > 1 ? ' (optional)' : ''}`} className={field} />
+                ))}
+                <button type="button" disabled={busy || !question.trim() || options.filter((o) => o.trim()).length < 2} onClick={async () => { if (await run(() => startPoll(question, options, days), 'Poll is live')) { setQuestion(''); setOptions(['', '', '', '']); } }} className={`${main} w-full py-3`}>Start poll</button>
+                <p className="text-center text-xs text-muted">Runs for the length chosen under Topic of the week</p>
+              </div>
+
               <Title>Topic of the week</Title>
               <div className="space-y-2">
                 <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder="Show us your best work" className={field} />
@@ -156,6 +176,9 @@ export default function CommunityDesk() {
               </div>
             </>
           )}
+
+          {tab === 'feedback' && <FeedbackPanel />}
+          {tab === 'admins' && <NotesPanel />}
 
           {tab === 'top' && (
             <div className="space-y-3">

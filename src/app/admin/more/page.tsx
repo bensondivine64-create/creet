@@ -45,6 +45,7 @@ export default function AdminMorePage() {
       <div className="space-y-2">
         <Link href="/staff" className={`${action} block text-fg`}>App management</Link>
         <Link href="/staff/community" className={`${action} block text-fg`}>Community</Link>
+        <Link href="/admin/feedback" className={`${action} block text-fg`}>Feedback</Link>
         <Link href="/admin/staff" className={`${action} block text-fg`}>Team roles</Link>
         <Link href="/admin/online" className={`${action} block text-fg`}>Online now</Link>
         <Link href="/admin/insights" className={`${action} block text-fg`}>Insights</Link>

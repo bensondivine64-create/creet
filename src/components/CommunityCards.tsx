@@ -5,7 +5,38 @@ import Link from 'next/link';
 import Avatar from '@/components/Avatar';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import { useCachedState } from '@/lib/pageCache';
-import { CommunityLive, getCommunity } from '@/lib/community';
+import { CommunityLive, getCommunity, Poll, votePoll } from '@/lib/community';
+
+function PollCard({ poll, onVoted }: { poll: Poll; onVoted: (p: Poll) => void }) {
+  const voted = poll.mine !== null;
+  const total = poll.votes.reduce((a, b) => a + b, 0);
+
+  function choose(i: number) {
+    votePoll(poll.id, i).then((r) => onVoted(r.poll)).catch(() => {});
+  }
+
+  return (
+    <div className="border-b border-line px-4 py-4">
+      <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Poll</p>
+      <p className="mt-1 font-display text-base font-bold text-fg">{poll.question}</p>
+      <div className="mt-3 space-y-2">
+        {poll.options.map((option, i) => {
+          const pct = total ? Math.round((poll.votes[i] / total) * 100) : 0;
+          return (
+            <button key={i} type="button" disabled={voted} onClick={() => choose(i)} className={`relative w-full overflow-hidden rounded-full border px-4 py-2.5 text-left text-sm font-semibold text-fg ${poll.mine === i ? 'border-white' : 'border-line'}`}>
+              {voted && <span className="absolute inset-y-0 left-0 bg-white/15" style={{ width: `${pct}%` }} />}
+              <span className="relative flex justify-between gap-3">
+                <span className="truncate">{option}</span>
+                {voted && <span>{pct}%</span>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {voted && <p className="mt-2 text-xs text-muted">{total} vote{total === 1 ? '' : 's'}</p>}
+    </div>
+  );
+}
 
 /** This week's topic, the pinned post and the member in the spotlight, at the top of the feed. */
 export default function CommunityCards() {
@@ -16,7 +47,7 @@ export default function CommunityCards() {
   }, [setLive]);
 
   if (!live) return null;
-  const { prompt, pinned, spotlight } = live;
+  const { prompt, pinned, spotlight, poll } = live;
 
   return (
     <>
@@ -28,6 +59,7 @@ export default function CommunityCards() {
           <Link href="/feed/new" className="mt-3 inline-block rounded-full bg-white px-4 py-2 text-[13px] font-bold text-black">Join in</Link>
         </div>
       )}
+      {poll && <PollCard poll={poll} onVoted={(next) => setLive({ ...live, poll: next })} />}
       {pinned && (
         <Link href={`/post/${pinned.post_id}`} className="block border-b border-line px-4 py-4 active:opacity-70">
           <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Pinned · {pinned.author.full_name}</p>
