@@ -32,7 +32,7 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Waits for the server, but never longer than this before trying anyway. */
 export function wakeServerBriefly(ms = 25_000): Promise<void> {
-  return Promise.race([wakeServer(), pause(ms)]);
+  return Promise.race([wakeServer(), pause(ms).then(() => {})]);
 }
 
 export function wakeServer(): Promise<void> {
