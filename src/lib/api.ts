@@ -77,7 +77,8 @@ function signOutSuspended(data: { until?: string | null; reason?: string | null 
 
 export async function apiCall<T = unknown>(path: string, options: ApiOptions = {}): Promise<T> {
   const { method = 'GET', body, auth = true } = options;
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  // only say JSON when sending some: the header alone costs an extra round trip
+  const headers: Record<string, string> = body ? { 'Content-Type': 'application/json' } : {};
 
   if (auth) {
     const token = typeof window !== 'undefined' ? localStorage.getItem('creet_token') : null;
