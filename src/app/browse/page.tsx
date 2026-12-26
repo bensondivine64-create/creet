@@ -16,6 +16,8 @@ import RecentSearches from '@/components/RecentSearches';
 import SavedListings from '@/components/SavedListings';
 import NotificationBell from '@/components/NotificationBell';
 import EmptyState from '@/components/EmptyState';
+import ResultRow from '@/components/ResultRow';
+import ElsewhereHint from '@/components/ElsewhereHint';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import Avatar from '@/components/Avatar';
 import AdCarousel from '@/components/AdCarousel';
@@ -348,6 +350,7 @@ export default function BrowsePage() {
   const [loading, setLoading] = useState(() => !hasCache('browse.listings'));
   useEffect(() => { if (listings.length) setLoading(false); }, [listings.length]); // saved copy is enough
   const [error, setError] = useState('');
+  const [elsewhere, setElsewhere] = useState<Partial<Record<ListingKind, number>>>({});
   const [directory, setDirectory] = useCachedState<DirectoryProfile[]>('browse.directory', []);
   const [recommended, setRecommended] = useCachedState<Listing[]>('browse.recommended', []);
 
@@ -371,6 +374,7 @@ export default function BrowsePage() {
     if (!hasSetDefault) return;
     let ignore = false;
     const cached = getCachedListings(tab, debouncedSearch);
+    setElsewhere({});
 
     if (cached) {
       // Show cached data immediately, no skeleton — then quietly refresh in the background.
@@ -382,6 +386,7 @@ export default function BrowsePage() {
           if (ignore) return;
           setCachedListings(tab, debouncedSearch, res.listings);
           setListings(res.listings);
+          setElsewhere(res.elsewhere || {});
         })
         .catch(() => {});
     } else {
@@ -392,6 +397,7 @@ export default function BrowsePage() {
           if (ignore) return;
           setCachedListings(tab, debouncedSearch, res.listings);
           setListings(res.listings);
+          setElsewhere(res.elsewhere || {});
         })
         .catch((err) => { if (!ignore) setError(err instanceof Error ? err.message : 'Could not load listings'); })
         .finally(() => { if (!ignore) setLoading(false); });
@@ -431,6 +437,10 @@ export default function BrowsePage() {
 
   const directoryRole = directoryRoleForTab(user?.role, tab);
   const directoryLabel = directoryRole === 'freelancer' ? 'Popular freelancers' : 'Popular vendors';
+
+  const searching = search.trim() !== '';
+  // still waiting for the results of what is typed right now
+  const waiting = loading || search !== debouncedSearch;
 
   if (!hasSetDefault || (loading && listings.length === 0 && !search)) {
     return <BrowseSkeleton />;
@@ -498,150 +508,92 @@ export default function BrowsePage() {
         ))}
       </div>
 
-      {!search && forYou.length > 0 && (
-        <ScrollRow title="Recommended for you" seeAllHref="/search">
-          {forYou.map((item) => (
-            <ListingCard key={item.id} item={item} />
-          ))}
-        </ScrollRow>
-      )}
-
-      <SearchPeople query={search} />
-
       <RecentSearches scope="browse" current={search} onPick={setSearch} />
 
-      <SavedListings />
-
-      <AdCarousel />
-
-      {THEMES.filter((theme) => {
-        if (!theme.kinds.includes(tab)) return false;
-        if (tab === 'request' && theme.audience) return theme.audience === user?.role;
-        return true;
-      }).map((theme, i) => (
-        <div key={theme.title}>
-          <ThemeTileRow tab={tab} theme={theme} />
-          {i === 1 && <PremiumBanner />}
-          {i === 3 && <PostCtaBanner role={user?.role} />}
-        </div>
-      ))}
-
-      <section className="px-5 pt-8">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-display font-bold text-fg text-lg">
-            All {kindLabel(tab)}
-          </h2>
-        </div>
-
-        {loading && (
-          <div className="grid grid-cols-2 gap-4">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="ripple card-elevated bg-mist border border-line rounded-2xl overflow-hidden animate-pulse">
-                <div className="aspect-video bg-line/20" />
-                <div className="p-3 space-y-2">
-                  <div className="h-3 w-2/3 bg-line/20 rounded" />
-                  <div className="h-3 w-1/2 bg-line/20 rounded" />
-                  <div className="h-3 w-1/3 bg-line/20 rounded mt-3" />
-                </div>
-              </div>
+      {searching ? (
+        <>
+          <section className="px-5 pt-4 space-y-3">
+            {waiting && [0, 1, 2].map((i) => (
+              <div key={i} className="h-24 animate-pulse rounded-2xl bg-neutral-800" />
             ))}
-          </div>
-        )}
 
-        {!loading && error && (
-          <EmptyState icon="search" title="Couldn't load listings" subtitle="Check your connection and try again." onRetry={() => { setLoading(true); setError(''); window.location.reload(); }} />
-        )}
-
-        {!loading && !error && listings.length === 0 && (
-          <EmptyState
-            icon="search"
-            title={`No ${kindLabel(tab)} found`}
-            subtitle="Try a different search, or check back soon as more people join."
-          />
-        )}
-
-        {!loading && !error && listings.length > 0 && (
-          <>
-            <div className="grid grid-cols-2 gap-3">
-              {listings.map((item) => (
-                <div
-                  key={item.id}
-                  className="ripple card-elevated bg-mist border border-line rounded-2xl overflow-hidden shadow-lg shadow-black/30"
-                >
-                  <Link href={`/listing/${item.id}`} className="block active:scale-[0.98] transition-transform">
-                    {item.images && item.images.length > 0 ? (
-                      <div className="relative aspect-video overflow-hidden">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={optimizeImg(item.images[0], 640)} alt={item.title} className="h-full w-full object-cover"  loading="lazy" decoding="async" />
-                      </div>
-                    ) : (
-                      <div className="relative aspect-video overflow-hidden">
-                        <ListingCover id={item.id} label={item.title + ' ' + item.category} />
-                      </div>
-                    )}
-                  </Link>
-                  <div className="p-3">
-                    <Link
-                      href={`/u/${item.seller.username}`}
-                      className="flex items-center gap-1.5 mb-1.5 active:opacity-70"
-                    >
-                      <Avatar avatar={item.seller.avatar} name={item.seller.full_name} size={20} />
-                      <span className="text-xs text-muted truncate flex items-center gap-0.5">
-                        {item.seller.full_name}
-                        {item.seller.verified && <VerifiedBadge size={10} />}
-                      </span>
-                    </Link>
-                    <Link href={`/listing/${item.id}`}>
-                      <div className="text-sm font-semibold text-fg leading-snug line-clamp-2 mb-1.5">
-                        {item.title}
-                      </div>
-
-                      <div className="text-xs text-muted mt-1.5 pt-1.5 border-t border-line">
-                        {item.kind === 'request' ? 'Budget' : 'From'}{' '}
-                        <span className="text-sm font-bold text-fg">
-                          {item.currency} {item.price.toLocaleString()}
-                        </span>
-                      </div>
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {listings.length < 4 && (
-              <p className="text-center text-xs text-muted mt-6">
-                More {kindLabel(tab)} joining soon.
-              </p>
+            {!waiting && error && (
+              <EmptyState icon="search" title="Couldn't search right now" subtitle="Check your connection and try again." />
             )}
-          </>
-        )}
-      </section>
 
-      {directory.length > 0 && (
-        <ScrollRow title={directoryLabel} seeAllHref="/search">
-          {directory.map((p) => (
-            <Link
-              key={p.username}
-              href={`/u/${p.username}`}
-              className="shrink-0 snap-start w-52 ripple card-elevated bg-mist border border-line rounded-2xl p-3 active:scale-[0.97] transition-transform"
-            >
-              <div className="flex items-center gap-2 mb-2">
-                <Avatar avatar={p.avatar} name={p.full_name} size={36} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1">
-                    <span className="text-sm font-semibold text-fg truncate">{p.full_name}</span>
-                    {p.verified_badge && <VerifiedBadge size={11} />}
-                  </div>
-                  {p.location && <span className="text-xs text-muted truncate block">{p.location}</span>}
-                </div>
-              </div>
-              <p className="text-xs text-muted line-clamp-2">{p.bio || (directoryRole === 'freelancer' ? 'Freelancer' : 'Vendor')}</p>
-              <div className="flex justify-end mt-1">
-                <Chevron />
-              </div>
-            </Link>
+            {!waiting && !error && listings.length === 0 && (
+              <>
+                <EmptyState
+                  icon="search"
+                  title={`No ${kindLabel(tab)} found`}
+                  subtitle={`Nothing matched "${search.trim()}". Try fewer or different words.`}
+                />
+                <ElsewhereHint found={elsewhere} onPick={setTab} />
+              </>
+            )}
+
+            {!waiting && !error && listings.map((item) => <ResultRow key={item.id} item={item} />)}
+          </section>
+
+          <SearchPeople query={search} />
+        </>
+      ) : (
+        <>
+          {forYou.length > 0 && (
+            <ScrollRow title="Recommended for you" seeAllHref="/search">
+              {forYou.map((item) => (
+                <ListingCard key={item.id} item={item} />
+              ))}
+            </ScrollRow>
+          )}
+
+          {error && listings.length === 0 && (
+            <EmptyState icon="search" title="Couldn't load listings" subtitle="Check your connection and try again." onRetry={() => window.location.reload()} />
+          )}
+
+          <SavedListings />
+
+          <AdCarousel />
+
+          {THEMES.filter((theme) => {
+            if (!theme.kinds.includes(tab)) return false;
+            if (tab === 'request' && theme.audience) return theme.audience === user?.role;
+            return true;
+          }).map((theme, i) => (
+            <div key={theme.title}>
+              <ThemeTileRow tab={tab} theme={theme} />
+              {i === 1 && <PremiumBanner />}
+              {i === 3 && <PostCtaBanner role={user?.role} />}
+            </div>
           ))}
-        </ScrollRow>
+
+          {directory.length > 0 && (
+            <ScrollRow title={directoryLabel} seeAllHref="/search">
+              {directory.map((p) => (
+                <Link
+                  key={p.username}
+                  href={`/u/${p.username}`}
+                  className="shrink-0 snap-start w-52 ripple card-elevated bg-mist border border-line rounded-2xl p-3 active:scale-[0.97] transition-transform"
+                >
+                  <div className="flex items-center gap-2 mb-2">
+                    <Avatar avatar={p.avatar} name={p.full_name} size={36} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1">
+                        <span className="text-sm font-semibold text-fg truncate">{p.full_name}</span>
+                        {p.verified_badge && <VerifiedBadge size={11} />}
+                      </div>
+                      {p.location && <span className="text-xs text-muted truncate block">{p.location}</span>}
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted line-clamp-2">{p.bio || (directoryRole === 'freelancer' ? 'Freelancer' : 'Vendor')}</p>
+                  <div className="flex justify-end mt-1">
+                    <Chevron />
+                  </div>
+                </Link>
+              ))}
+            </ScrollRow>
+          )}
+        </>
       )}
 
       <BottomNav />

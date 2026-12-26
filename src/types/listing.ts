@@ -51,6 +51,8 @@ export type Listing = Gig | Product | BuyerRequest | HiringPost;
 export interface ListingsResponse {
   listings: Listing[];
   total: number;
+  /** When a search finds nothing in this tab: matches found in other tabs. */
+  elsewhere?: Partial<Record<ListingKind, number>>;
 }
 
 export interface CreateRequestPayload {

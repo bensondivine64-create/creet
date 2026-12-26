@@ -1,9 +1,7 @@
 'use client';
 
 import SearchPeople from '@/components/SearchPeople';
-import ListingCover from '@/components/ListingCover';
 import { hasCache, useCachedState } from '@/lib/pageCache';
-import { optimizeImg } from '@/lib/img';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -12,8 +10,8 @@ import { Listing, ListingKind } from '@/types/listing';
 import { CATEGORIES } from '@/lib/categories';
 import BottomNav from '@/components/BottomNav';
 import EmptyState from '@/components/EmptyState';
-import VerifiedBadge from '@/components/VerifiedBadge';
-import Avatar from '@/components/Avatar';
+import ResultRow from '@/components/ResultRow';
+import ElsewhereHint from '@/components/ElsewhereHint';
 
 type ShopByMode = 'none' | 'category' | 'price';
 
@@ -42,6 +40,7 @@ function SearchPageInner() {
   const [results, setResults] = useCachedState<Listing[]>(`search.${tab}.${category}.${query.trim()}`, []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [elsewhere, setElsewhere] = useState<Partial<Record<ListingKind, number>>>({});
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -52,9 +51,10 @@ function SearchPageInner() {
     let ignore = false;
     setLoading(!hasCache(`search.${tab}.${category}.${query.trim()}`));
     setError('');
+    setElsewhere({});
     const timeout = setTimeout(() => {
       getListings({ kind: tab, search: query.trim() || undefined, category: category || undefined })
-        .then((res) => { if (!ignore) setResults(res.listings); })
+        .then((res) => { if (!ignore) { setResults(res.listings); setElsewhere(res.elsewhere || {}); } })
         .catch((err) => { if (!ignore) setError(err instanceof Error ? err.message : 'Could not search'); })
         .finally(() => { if (!ignore) setLoading(false); });
     }, 350);
@@ -228,43 +228,11 @@ function SearchPageInner() {
           />
         )}
 
+        {!loading && !error && filtered.length === 0 && <ElsewhereHint found={elsewhere} onPick={setTab} />}
+
         {!loading && !error && filtered.length > 0 && (
           <div className="space-y-3">
-            {filtered.map((item) => (
-              <Link
-                key={item.id}
-                href={`/listing/${item.id}`}
-                className="flex gap-3 ripple card-elevated bg-mist border border-line rounded-2xl overflow-hidden active:scale-[0.98] transition-transform"
-              >
-                {item.images && item.images.length > 0 ? (
-                  <div className="w-28 h-28 shrink-0 relative">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={optimizeImg(item.images[0], 400)} alt={item.title} className="h-full w-full object-cover"  loading="lazy" decoding="async" />
-                  </div>
-                ) : (
-                  <div className="w-28 h-28 shrink-0 relative">
-                    <ListingCover id={item.id} label={item.title + ' ' + item.category} />
-                  </div>
-                )}
-                <div className="flex-1 min-w-0 py-2.5 pr-3 flex flex-col justify-between">
-                  <div>
-                    <div className="text-sm font-semibold text-fg leading-snug line-clamp-2">
-                      {item.title}
-                    </div>
-                    <div className="flex items-center gap-1 mt-1">
-                      <Avatar avatar={item.seller.avatar} name={item.seller.full_name} size={14} />
-                      <span className="text-[11px] text-muted truncate flex items-center gap-0.5">
-                        {item.seller.full_name}
-                        {item.seller.verified && <VerifiedBadge size={9} />}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="text-right text-xs text-muted">
-                    From <span className="text-sm font-bold text-fg">{item.currency} {item.price.toLocaleString()}</span>
-                  </div>
-                </div>
-              </Link>
-            ))}
+            {filtered.map((item) => <ResultRow key={item.id} item={item} />)}
           </div>
         )}
       </section>
