@@ -128,7 +128,7 @@ export default function BottomNav() {
     { href: user ? '/profile' : '/login', label: 'Profile', icon: 'profile', match: ['/profile', '/settings'] },
   ];
 
-  const postHref = pathname.startsWith('/listing/') ? null : postHrefForRole(user?.role);
+  const postHref = pathname.startsWith('/listing/') || pathname === '/feed/search' ? null : postHrefForRole(user?.role);
 
   return (
     <>

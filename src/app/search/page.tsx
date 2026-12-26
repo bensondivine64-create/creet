@@ -101,7 +101,7 @@ function SearchPageInner() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search people, posts, products..."
+            placeholder="Search services, products, people..."
             className="w-full rounded-2xl border border-line bg-mist pl-10 pr-4 py-3.5 text-sm text-fg placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-fg/30 transition-colors"
           />
         </div>
@@ -199,7 +199,7 @@ function SearchPageInner() {
         )}
       </div>
 
-      <SearchPeople query={query} posts />
+      <SearchPeople query={query} />
 
       <section className="px-5 pt-4">
         {loading && (
