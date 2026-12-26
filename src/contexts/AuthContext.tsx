@@ -4,7 +4,7 @@ import { rememberAccount, forgetToken, getAccounts, openAccount } from '@/lib/ac
 import { clearPageCache } from '@/lib/pageCache';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { apiCall, ApiError, wakeServer } from '@/lib/api';
+import { apiCall, ApiError, wakeServer, wakeServerBriefly } from '@/lib/api';
 import {
   User,
   AuthResponse,
@@ -119,21 +119,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signup(payload: SignupPayload) {
-    await wakeServer();
+    await wakeServerBriefly();
     const data = await apiCall<{ success: boolean; message: string; email: string }>('/auth/signup', {
       method: 'POST',
       body: payload,
       auth: false,
+      timeoutMs: 40_000,
     });
     return data;
   }
 
   async function verifyOtp(payload: OtpVerifyPayload) {
-    await wakeServer();
+    await wakeServerBriefly();
     const data = await apiCall<AuthResponse>('/auth/verify-otp', {
       method: 'POST',
       body: payload,
       auth: false,
+      timeoutMs: 40_000,
     });
     clearPageCache();
     localStorage.setItem('creet_token', data.access_token);

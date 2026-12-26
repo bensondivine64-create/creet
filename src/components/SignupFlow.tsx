@@ -139,6 +139,17 @@ export default function SignupFlow({ role }: { role: Role }) {
     setStep((s) => s + 1);
   }
 
+  // on a weak network, say that we are still working
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!loading) {
+      setSlow(false);
+      return;
+    }
+    const t = setTimeout(() => setSlow(true), 12_000);
+    return () => clearTimeout(t);
+  }, [loading]);
+
   async function submit() {
     if (!agreed || !captchaToken) return;
     setError('');
@@ -196,7 +207,7 @@ export default function SignupFlow({ role }: { role: Role }) {
 
   return (
     <form onSubmit={onSubmit} noValidate>
-      {loading && <LoadingOverlay label={last ? 'Creating your account...' : 'Please wait...'} />}
+      {loading && <LoadingOverlay label={slow ? 'Your network is slow. Still trying...' : last ? 'Creating your account...' : 'Please wait...'} />}
 
       <FlowShell
         step={step}
