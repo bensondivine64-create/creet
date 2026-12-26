@@ -16,11 +16,13 @@ const APP = [
 ];
 const SUPPORT = [HOME, { href: '/admin/support', label: 'Chats', d: 'M4 5h16v11H9l-5 4z' }, REPORTS];
 
+const COMMUNITY = [HOME, { href: '/staff/content', label: 'Content', d: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' }, REPORTS];
+
 export default function ConsoleNav() {
   const path = usePathname();
   const { user } = useAuth();
   const role = useStaffRole();
-  const tabs = user?.is_admin || role === 'app' ? APP : role === 'support' ? SUPPORT : null;
+  const tabs = user?.is_admin || role === 'app' ? APP : role === 'support' ? SUPPORT : role === 'community' ? COMMUNITY : null;
   if (!tabs) return null;
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-black/95 backdrop-blur-xl" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>

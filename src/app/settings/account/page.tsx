@@ -99,6 +99,9 @@ export default function AccountSettingsPage() {
             >
               {pwSaving ? 'Saving...' : 'Update password'}
             </button>
+            <Link href="/settings/forgot-password" className="block text-center text-xs text-muted underline underline-offset-2">
+              Forgot your current password?
+            </Link>
           </form>
         </div>
 

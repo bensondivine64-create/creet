@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useRequireAnyAuth } from '@/contexts/useRequireAnyAuth';
 import { AdminScreen, action } from '@/components/AdminUI';
 import Dashboard from '@/components/console/Dashboard';
+import CommunityDesk from '@/components/console/CommunityDesk';
 import { getMyRole, StaffRole } from '@/lib/staff';
 
 export default function StaffPage() {
@@ -23,6 +24,7 @@ export default function StaffPage() {
 
   if (!user || !role) return <div className="min-h-screen bg-paper" />;
   if (role === 'app') return <Dashboard />;
+  if (role === 'community') return <CommunityDesk />;
 
   return (
     <AdminScreen title="Customer support" subtitle="CREET team" back="/settings">

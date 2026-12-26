@@ -12,6 +12,7 @@ import { Skeletons, Stat } from '@/components/console/Ui';
 
 const ABOUT: Record<StaffRole, string[]> = {
   support: ['Gets waiting support chats automatically', 'Replies to users and closes chats', 'Sees and resolves reports'],
+  community: ['Welcomes new members', 'Sets weekly topics, pins posts and spotlights people', 'Finds posts nobody has answered', 'Removes bad posts and comments, handles reports'],
   app: ['Sees live numbers and all activity', 'Gives verification badges and suspends accounts', 'Removes posts, listings and comments', 'Sends announcements and changes the logo'],
 };
 const online = (m: StaffMember) => !!m.last_active && Date.now() - parseTime(m.last_active).getTime() < 180000;
@@ -58,10 +59,10 @@ export default function TeamRolesPage() {
         <Stat label="Online" value={all.filter(online).length} tone="text-green-400" />
         <Stat label="Support" value={all.filter((m) => m.role === 'support').length} />
       </div>
-      <button type="button" onClick={() => setAdding(true)} className="mt-4 w-full rounded-full bg-white py-3.5 text-sm font-bold text-black active:scale-[0.98]">Add a team member</button>
+      <button type="button" onClick={() => { setUsername(''); setAdding(true); }} className="mt-4 w-full rounded-full bg-white py-3.5 text-sm font-bold text-black active:scale-[0.98]">Add a team member</button>
 
       <div className="mt-6">
-        <Chips value={filter} onChange={setFilter} options={[['all', 'Everyone'], ['support', ROLE_NAMES.support], ['app', ROLE_NAMES.app]]} />
+        <Chips value={filter} onChange={setFilter} options={[['all', 'Everyone'], ['support', ROLE_NAMES.support], ['app', ROLE_NAMES.app], ['community', 'Community']]} />
       </div>
       {!staff && <Skeletons />}
       {staff && shown.length === 0 && <Empty>No team members here yet</Empty>}
@@ -80,7 +81,7 @@ export default function TeamRolesPage() {
               <span className="shrink-0 rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold text-fg">{ROLE_NAMES[m.role]}</span>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <button type="button" disabled={busy} onClick={() => change(m.username, m.role === 'support' ? 'app' : 'support')} className="rounded-full border border-line py-2.5 text-[13px] font-semibold text-fg">Switch role</button>
+              <button type="button" disabled={busy} onClick={() => { setUsername(m.username); setRole(m.role); setAdding(true); }} className="rounded-full border border-line py-2.5 text-[13px] font-semibold text-fg">Change role</button>
               <button type="button" disabled={busy} onClick={() => change(m.username, '')} className="rounded-full bg-red-500/15 py-2.5 text-[13px] font-semibold text-red-400">Remove</button>
             </div>
           </div>
@@ -94,7 +95,7 @@ export default function TeamRolesPage() {
           <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Their username" autoCapitalize="none"
             className="mb-3 w-full rounded-2xl border border-line bg-black px-4 py-3 text-[15px] text-fg placeholder:text-muted focus:outline-none" />
           <div className="space-y-2">
-            {(['support', 'app'] as StaffRole[]).map((r) => (
+            {(['support', 'community', 'app'] as StaffRole[]).map((r) => (
               <button key={r} type="button" onClick={() => setRole(r)} aria-pressed={role === r} className={`w-full rounded-2xl border p-4 text-left ${role === r ? 'border-white bg-black' : 'border-line'}`}>
                 <span className="block text-[15px] font-semibold text-fg">{ROLE_NAMES[r]}</span>
                 {ABOUT[r].map((line) => <span key={line} className="mt-1 block text-xs text-muted">{line}</span>)}

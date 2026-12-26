@@ -8,7 +8,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { AdminScreen, Chips, Empty, Search } from '@/components/AdminUI';
 import { AdminPost, deleteAdminPost, getAdminPosts } from '@/lib/adminExtra';
 import { deleteListingAdmin, getAdminListings } from '@/lib/admin';
-import { ConsoleComment, deleteComment, getComments } from '@/lib/console';
+import { ConsoleComment, deleteComment, getComments, useStaffRole } from '@/lib/console';
 import { formatRelativeTime } from '@/lib/time';
 import { optimizeImg } from '@/lib/img';
 import { Skeletons } from '@/components/console/Ui';
@@ -19,6 +19,7 @@ export default function TeamContentPage() {
   const { user, loading } = useRequireAdmin();
   const confirmDialog = useConfirm();
   const { showToast } = useToast();
+  const role = useStaffRole();
   const [tab, setTab] = useState('posts');
   const [q, setQ] = useState('');
   const [items, setItems] = useState<Item[] | null>(null);
@@ -66,7 +67,7 @@ export default function TeamContentPage() {
 
   return (
     <AdminScreen title="Content" subtitle="Newest first">
-      <Chips value={tab} onChange={setTab} options={[['posts', 'Posts'], ['listings', 'Listings'], ['comments', 'Comments']]} />
+      <Chips value={tab} onChange={setTab} options={([['posts', 'Posts'], ['listings', 'Listings'], ['comments', 'Comments']] as [string, string][]).filter(([v]) => v !== 'listings' || role !== 'community')} />
       <Search value={q} onChange={setQ} placeholder="Search" />
       {!items && <Skeletons />}
       {items && items.length === 0 && <Empty>Nothing here</Empty>}

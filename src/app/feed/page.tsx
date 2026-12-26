@@ -17,6 +17,7 @@ import { useToast } from '@/contexts/ToastContext';
 import Avatar from '@/components/Avatar';
 import ReelViewer from '@/components/Reels';
 import PostCard from '@/components/PostCard';
+import CommunityCards from '@/components/CommunityCards';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import BottomNav from '@/components/BottomNav';
 import NotificationBell from '@/components/NotificationBell';
@@ -209,6 +210,8 @@ export default function NetworkFeedPage() {
           <span className="flex-1 text-[15px] text-muted">What&apos;s new?</span>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="text-muted"><path strokeLinecap="round" strokeLinejoin="round" d="M3 5h18v14H3zM8.500 12a1.500 1.500 0 100-3 1.500 1.500 0 000 3zM21 15l-5-5L5 19" /></svg>
         </Link>
+
+        {active === 'all' && <CommunityCards />}
 
         {loading && <FeedSkeleton />}
         {!loading && shown.length === 0 && (

@@ -159,6 +159,7 @@ export default function SettingsPage() {
           <Row href="/profile/edit" icon={<PersonIcon />} title="Edit profile" subtitle="Name, photo, bio, and categories" delay={0} />
           <Row href="/settings/notifications" icon={<BellIcon />} title="Notifications" subtitle="Push and email preferences" delay={20} />
           <Row href="/settings/account" icon={<KeyIcon />} title="Account & password" subtitle="Security and login details" delay={40} />
+          <Row href="/settings/forgot-password" icon={<KeyIcon />} title="Forgot password" subtitle="Reset it with a code sent to your email" delay={45} />
           <Row href="/settings/blocked" icon={<PersonIcon />} title="Blocked accounts" subtitle="Manage who you've blocked" delay={50} />
           <Row href="/settings/privacy" icon={<ShieldIcon />} title="Privacy" subtitle="Control your online status visibility" delay={55} />
           <Row href="/saved" icon={<ListBulletIcon />} title="Saved listings" subtitle="Gigs and products you bookmarked" delay={56} />

@@ -5,6 +5,7 @@ import { useRequireAdmin } from '@/contexts/useRequireAdmin';
 import { AdminScreen, action } from '@/components/AdminUI';
 
 const LINKS: [string, string, string][] = [
+  ['/staff/community', 'Community', 'Welcome, weekly topic, pins and spotlight'],
   ['/staff/activity', 'Activity', 'Sign ups, content, reports and team actions'],
   ['/admin/online', 'Who is online', 'People using CREET now and today'],
   ['/admin/insights', 'Growth numbers', 'This week at a glance'],
