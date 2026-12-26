@@ -15,7 +15,8 @@ import VerifiedBadge from '@/components/VerifiedBadge';
 import PostCard from '@/components/PostCard';
 import ReelViewer from '@/components/Reels';
 import FollowButton from '@/components/FollowButton';
-import RecentSearches from '@/components/RecentSearches';
+import FeedHistory from '@/components/FeedHistory';
+import { addHistory } from '@/lib/searchHistory';
 import EmptyState from '@/components/EmptyState';
 import BottomNav from '@/components/BottomNav';
 
@@ -113,17 +114,32 @@ export default function FeedSearchPage() {
       <header className="sticky top-0 z-20 border-b border-line bg-black/90 backdrop-blur-xl safe-top">
         <div className="mx-auto max-w-2xl">
           <div className="flex items-center gap-2 px-3 py-2.5">
-            <Link href="/feed" aria-label="Back to feed" className="h-9 w-9 shrink-0 flex items-center justify-center text-fg active:scale-95">
+            <Link href="/feed" onClick={() => setQuery('')} aria-label="Back to feed" className="h-9 w-9 shrink-0 flex items-center justify-center text-fg active:scale-95">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
             </Link>
-            <input
-              autoFocus
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search posts and people"
-              className="min-w-0 flex-1 rounded-full border border-line bg-mist px-4 py-2.5 text-sm text-fg placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-fg/30"
-            />
+            <form
+              className="relative min-w-0 flex-1"
+              onSubmit={(e) => {
+                e.preventDefault();
+                addHistory('feed', query);
+                (document.activeElement as HTMLElement | null)?.blur();
+              }}
+            >
+              <input
+                autoFocus
+                type="text"
+                enterKeyHint="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search posts and people"
+                className="w-full rounded-full border border-line bg-mist pl-4 pr-10 py-2.5 text-sm text-fg placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-fg/30"
+              />
+              {query && (
+                <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 text-muted">
+                  ✕
+                </button>
+              )}
+            </form>
           </div>
           {searching && (
             <div className="flex">
@@ -138,7 +154,7 @@ export default function FeedSearchPage() {
       </header>
 
       <div className="mx-auto max-w-2xl">
-        <RecentSearches scope="feed" current={query} onPick={setQuery} />
+        <FeedHistory current={query} onPick={setQuery} />
 
         {!searching && suggested.length > 0 && (
           <section className="pt-5">
