@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { publicData, SITE } from '@/lib/seo';
+import { parseTime } from '@/lib/time';
 
 export const revalidate = 3600;
 
@@ -17,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
 
   for (const item of lists.flatMap((r) => r?.listings || [])) {
-    pages.push({ url: `${SITE}/listing/${item.id}`, lastModified: item.created_at, changeFrequency: 'weekly', priority: 0.6 });
+    pages.push({ url: `${SITE}/listing/${item.id}`, lastModified: item.created_at ? parseTime(item.created_at) : undefined, changeFrequency: 'weekly', priority: 0.6 });
   }
   for (const person of people.flatMap((r) => r?.profiles || [])) {
     pages.push({ url: `${SITE}/u/${encodeURIComponent(person.username)}`, changeFrequency: 'weekly', priority: 0.5 });
