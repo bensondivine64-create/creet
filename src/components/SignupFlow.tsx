@@ -3,6 +3,7 @@
 
 import DobField from '@/components/DobField';
 import { useEffect, useState } from 'react';
+import { apiCall, ApiError } from '@/lib/api';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
@@ -150,6 +151,24 @@ export default function SignupFlow({ role }: { role: Role }) {
     return () => clearTimeout(t);
   }, [loading]);
 
+  async function wasCreated() {
+    for (let i = 0; i < 4; i++) {
+      await new Promise((r) => setTimeout(r, 4000));
+      try {
+        const res = await apiCall<{ created: boolean }>('/auth/signup-check', {
+          method: 'POST',
+          body: { email: form.email.trim(), password: form.password },
+          auth: false,
+          timeoutMs: 15_000,
+        });
+        if (res.created) return true;
+      } catch {
+        // still no connection
+      }
+    }
+    return false;
+  }
+
   async function submit() {
     if (!agreed || !captchaToken) return;
     setError('');
@@ -170,6 +189,11 @@ export default function SignupFlow({ role }: { role: Role }) {
       }
       router.push(`/verify?email=${encodeURIComponent(res.email)}`);
     } catch (err) {
+      // the account may have been made even though the reply never reached this phone
+      if (err instanceof ApiError && (err.status === 0 || err.status >= 500) && (await wasCreated())) {
+        router.push(`/verify?email=${encodeURIComponent(form.email.trim().toLowerCase())}`);
+        return;
+      }
       const msg = err instanceof Error ? err.message : 'Something went wrong. Please try again.';
       setError(msg);
       const m = msg.toLowerCase();
