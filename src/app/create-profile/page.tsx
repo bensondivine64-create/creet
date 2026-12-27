@@ -25,7 +25,6 @@ import {
 const EXPERIENCE_LEVELS = ['New to freelancing', '1-3 years', '3-5 years', '5+ years'];
 const PRIOR_WORK_OPTIONS = ['Worked for a company', 'Worked with freelance clients', 'Both', "Neither yet — I'm new"];
 const STORE_TYPES = ['Individual seller', 'Small business', 'Registered company'];
-const BUDGET_RANGES = ['Under ₦20,000', '₦20,000 - ₦100,000', '₦100,000 - ₦500,000', '₦500,000+'];
 
 const SHIPPING_OPTIONS = [
   { value: 'Yes', title: 'Yes, I ship nationwide', desc: 'Buyers anywhere can order from you' },
@@ -86,7 +85,6 @@ export default function CreateProfilePage() {
 
   const [buyerIntent, setBuyerIntent] = useState('');
   const [buyerFreelancerType, setBuyerFreelancerType] = useState('');
-  const [budgetRange, setBudgetRange] = useState('');
 
   useEffect(() => {
     if (!user || prefilled) return;
@@ -101,7 +99,7 @@ export default function CreateProfilePage() {
   const steps: StepId[] = useMemo(() => {
     if (role === 'freelancer') return ['about', 'interests', 'freelancer-exp', 'freelancer-id'];
     if (role === 'vendor') return ['about', 'interests', 'vendor-store'];
-    return ['about', 'interests', 'buyer-intent'];
+    return ['about', 'buyer-intent'];
   }, [role]);
 
   const current = steps[Math.min(stepIndex, steps.length - 1)];
@@ -173,7 +171,6 @@ export default function CreateProfilePage() {
         onboarding_extra.business_name = businessName.trim();
       }
       if (role === 'buyer') {
-        if (budgetRange) onboarding_extra.budget_range = budgetRange;
         onboarding_extra.buyer_intent = buyerIntent;
         if (buyerIntent === 'Freelancers') onboarding_extra.buyer_freelancer_type = buyerFreelancerType;
       }
@@ -204,14 +201,12 @@ export default function CreateProfilePage() {
   const lastStep = stepIndex >= steps.length - 1;
 
   const categoryTitle =
-    role === 'freelancer' ? 'What services do you offer?' : role === 'vendor' ? 'What do you sell?' : 'What are you interested in?';
+    role === 'freelancer' ? 'What services do you offer?' : 'What do you sell?';
 
   const bioLabel =
     role === 'freelancer'
       ? 'Tell buyers about your skills'
-      : role === 'vendor'
-        ? 'Describe your store or what you sell'
-        : 'What are you usually looking for?';
+      : 'Describe your store or what you sell';
 
   const meta: Record<StepId, { title: string; subtitle: string }> = {
     about: { title: 'Set up your profile', subtitle: 'Add a photo and a few details so people know who you are.' },
@@ -294,21 +289,23 @@ export default function CreateProfilePage() {
             </div>
 
             <FloatField
-              label="Headline"
+              label="Bio"
               value={shortBio}
               onChange={(v) => setShortBio(v.slice(0, 150))}
               maxLength={150}
               showCounter
               hint="A short line shown on your profile"
             />
-            <FloatField
-              label={bioLabel}
-              value={bio}
-              onChange={setBio}
-              multiline
-              rows={3}
-              hint="Private. Helps CREET match you with the right deals and feed."
-            />
+            {role !== 'buyer' && (
+              <FloatField
+                label={bioLabel}
+                value={bio}
+                onChange={setBio}
+                multiline
+                rows={3}
+                hint="Private. Helps CREET match you with the right deals and feed."
+              />
+            )}
             <FloatField label="City or area" value={location} onChange={setLocation} autoComplete="address-level2" />
 
             <div>
@@ -413,15 +410,6 @@ export default function CreateProfilePage() {
                 <GroupError>{shown('buyerFreelancerType')}</GroupError>
               </>
             )}
-
-            <GroupLabel hint="Optional">What's your typical budget?</GroupLabel>
-            <div className="flex flex-wrap gap-2">
-              {BUDGET_RANGES.map((r) => (
-                <Chip key={r} selected={budgetRange === r} onClick={() => setBudgetRange(budgetRange === r ? '' : r)}>
-                  {r}
-                </Chip>
-              ))}
-            </div>
           </>
         )}
       </FlowShell>
