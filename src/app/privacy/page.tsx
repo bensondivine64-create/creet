@@ -28,7 +28,9 @@ export default function PrivacyPage() {
             <p>
               We don&apos;t sell your personal data. Information you make public
               on your profile or listings is visible to other users as part of
-              normal platform use.
+              normal platform use. Your posts, with your name and username,
+              can also be read by anyone and found on search engines. You can
+              turn this off in Settings, under Privacy.
             </p>
           </section>
           <section>

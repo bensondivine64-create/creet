@@ -38,7 +38,7 @@ export const metadata: Metadata = {
   title: { default: `${NAME}: ${TAGLINE}`, template: `%s | ${NAME}` },
   description: DESCRIPTION,
   applicationName: NAME,
-  keywords: ["CREET", "freelancers in Nigeria", "hire freelancers", "online marketplace", "buy and sell online", "sell services online", "gigs", "vendors", "Benson Divine", "CU_RIOUS TECH"],
+  keywords: ["CREET", "hire freelancers in Nigeria", "buy and sell in Nigeria", "freelance jobs in Nigeria", "Nigerian marketplace", "find vendors", "post a request", "freelancers in Nigeria", "hire freelancers", "online marketplace", "buy and sell online", "sell services online", "gigs", "vendors", "Benson Divine", "CU_RIOUS TECH"],
   authors: [{ name: FOUNDER, url: `${SITE}/about` }],
   creator: FOUNDER,
   publisher: COMPANY,

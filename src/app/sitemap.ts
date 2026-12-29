@@ -2,6 +2,8 @@ import type { MetadataRoute } from 'next';
 import { publicData, SITE } from '@/lib/seo';
 import { parseTime } from '@/lib/time';
 import { GUIDES } from '@/lib/guides';
+import { allListings, TOPICS } from '@/lib/find';
+import type { PublicPost } from '@/lib/publicPosts';
 
 export const revalidate = 3600;
 
@@ -24,6 +26,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   for (const person of people.flatMap((r) => r?.profiles || [])) {
     pages.push({ url: `${SITE}/u/${encodeURIComponent(person.username)}`, changeFrequency: 'weekly', priority: 0.5 });
+  }
+  const [posts, listed] = await Promise.all([
+    publicData<{ posts: PublicPost[] }>('/public/posts?limit=500'),
+    allListings(),
+  ]);
+  pages.push({ url: `${SITE}/find`, changeFrequency: 'daily', priority: 0.8 });
+  for (const topic of TOPICS.filter((t) => listed.some((i) => i.category === t.name))) {
+    pages.push({ url: `${SITE}/find/${topic.slug}`, changeFrequency: 'daily', priority: 0.8 });
+  }
+  pages.push({ url: `${SITE}/p`, changeFrequency: 'daily', priority: 0.6 });
+  for (const post of posts?.posts || []) {
+    pages.push({ url: `${SITE}/p/${post.id}`, lastModified: post.created_at ? parseTime(post.created_at) : undefined, priority: 0.5 });
   }
   return pages;
 }
