@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { publicData, SITE } from '@/lib/seo';
 import { parseTime } from '@/lib/time';
 import { GUIDES } from '@/lib/guides';
+import { publicIndex } from '@/lib/publicIndex';
 import { allListings, TOPICS } from '@/lib/find';
 import type { PublicPost } from '@/lib/publicPosts';
 
@@ -39,5 +40,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const post of posts?.posts || []) {
     pages.push({ url: `${SITE}/p/${post.id}`, lastModified: post.created_at ? parseTime(post.created_at) : undefined, priority: 0.5 });
   }
+  // everyone and everything, not only the first hundred
+  const all = await publicIndex();
+  const seen = new Set(pages.map((p) => p.url));
+  const add = (url: string, extra: Partial<MetadataRoute.Sitemap[number]>) => {
+    if (!seen.has(url)) {
+      seen.add(url);
+      pages.push({ url, ...extra });
+    }
+  };
+  add(`${SITE}/directory`, { changeFrequency: 'daily', priority: 0.7 });
+  for (const p of all.people) add(`${SITE}/u/${encodeURIComponent(p.username)}`, { changeFrequency: 'weekly', priority: 0.5 });
+  for (const l of all.listings) add(`${SITE}/listing/${l.id}`, { lastModified: l.created_at ? parseTime(l.created_at) : undefined, priority: 0.6 });
   return pages;
 }
